@@ -44,7 +44,7 @@ h1{color:#ffd166;font-size:1.3rem;text-align:center;text-shadow:2px 2px #0b100c}
 <div id="scrBiome" class="overlay">
   <div class="box" style="margin-bottom:8px">
     <h1>BRASIMON: ELO VITAL</h1>
-    <p class="sub">Explore biomas, colete minérios, forme vínculo com animais nativos e enfrente o Vazio com os sprites reais!</p>
+    <p class="sub">Biomas brasileiros com fauna e flora próprias, minérios para troca por itens e combate contra o Vazio.</p>
     <div id="guardInfo" class="sub" style="color:#ffd166;margin:0"></div>
   </div>
   <div class="grid" id="biomeGrid"></div>
@@ -93,7 +93,7 @@ h1{color:#ffd166;font-size:1.3rem;text-align:center;text-shadow:2px 2px #0b100c}
 
 <script>
 (()=>{
-// Mapeamento exato dos ficheiros enviados para o GitHub
+// Ficheiros na raiz do repositório GitHub
 const FILES={
   vazio:'./Vazio básico.png',
   elem:'./Elementais.png',
@@ -119,39 +119,39 @@ function updAssetStatus(){
   if(el)el.textContent=`Sprites ativos: ${loadedCount}/8`;
 }
 
-// Recortes (rx, ry, rw, rh em proporção 0..1 da imagem)
+// Recortes calibrados [rx, ry, rw, rh]
 const BIOMES={
-  mata:{id:'mata',name:'Mata Atlântica',desc:'Árvores frondosas, arbustos floridos e fauna da mata.',g1:'#458235',g2:'#3c732e',w:'#2b8a96',s:'#d9c084',
-    treeCrop:[0,0,0.17,0.18],bushCrop:[0,0.34,0.11,0.10],mushCrop:[0.45,0.68,0.11,0.08],
-    faunaCrop:[0.38,0.48,0.12,0.12],
-    mons:[
-      {id:'cipo',name:'Guardião de Cipó',st:['Broto-Preguiça','Guardião de Cipó','Colosso Bromélia'],hp:38,atk:9,def:13,sk:'Onda Verde',powRow:0.82,elem:[0,0]},
-      {id:'orq',name:'Sapo-Orquídea',st:['Girino-Pétala','Sapo-Orquídea','Oráculo Névoa'],hp:32,atk:11,def:9,sk:'Raio Púrpura',powRow:0.22,elem:[1,0]}
-    ]},
-  caatinga:{id:'caatinga',name:'Caatinga',desc:'Vegetação seca, rochas quentes e cristais brilhantes.',g1:'#b38652',g2:'#a17747',w:'#3c9199',s:'#e3cc9b',
-    treeCrop:[0.66,0,0.17,0.18],bushCrop:[0.66,0.55,0.12,0.08],mushCrop:[0.45,0.55,0.11,0.08],
-    faunaCrop:[0.25,0.48,0.13,0.14],
+  caatinga:{id:'caatinga',name:'Caatinga',desc:'Sertão dourado com arbustos secos, rochas e cristais.',g1:'#b38652',g2:'#a17747',w:'#3c9199',s:'#e3cc9b',
+    treeCrop:[0.44,0.45,0.12,0.11],bushCrop:[0.66,0.55,0.11,0.08],mushCrop:[0.56,0.55,0.11,0.08],
+    faunaCrop:[0.26,0.53,0.11,0.08],
     mons:[
       {id:'sal',name:'Espectro de Sal',st:['Quartzo-Guará','Espectro de Sal','Miragem Solar'],hp:31,atk:13,def:8,sk:'Lança Gélida',powRow:0.62,elem:[1,1]},
       {id:'bra',name:'Calango-Brasa',st:['Faísca-Calango','Calango-Brasa','Dragão Sertão'],hp:30,atk:13,def:7,sk:'Chama Viva',powRow:0.42,elem:[0,1]}
     ]},
-  cerrado:{id:'cerrado',name:'Cerrado',desc:'Savana dourada de troncos retorcidos e minérios.',g1:'#998f3a',g2:'#877e31',w:'#34848f',s:'#d6b172',
-    treeCrop:[0.33,0,0.17,0.18],bushCrop:[0.55,0.34,0.11,0.10],mushCrop:[0.56,0.55,0.12,0.08],
-    faunaCrop:[0.76,0.48,0.18,0.12],
+  mata:{id:'mata',name:'Mata Atlântica',desc:'Floresta úmida com copas verdes, arbustos e cogumelos.',g1:'#458235',g2:'#3c732e',w:'#2b8a96',s:'#d9c084',
+    treeCrop:[0.01,0.01,0.15,0.17],bushCrop:[0.01,0.35,0.10,0.09],mushCrop:[0.45,0.68,0.10,0.07],
+    faunaCrop:[0.51,0.22,0.09,0.09],
+    mons:[
+      {id:'cipo',name:'Guardião de Cipó',st:['Broto-Preguiça','Guardião de Cipó','Colosso Bromélia'],hp:38,atk:9,def:13,sk:'Onda Verde',powRow:0.82,elem:[0,0]},
+      {id:'orq',name:'Sapo-Orquídea',st:['Girino-Pétala','Sapo-Orquídea','Oráculo Névoa'],hp:32,atk:11,def:9,sk:'Raio Púrpura',powRow:0.22,elem:[1,0]}
+    ]},
+  cerrado:{id:'cerrado',name:'Cerrado',desc:'Savana dourada com troncos, copas claras e minérios.',g1:'#998f3a',g2:'#877e31',w:'#34848f',s:'#d6b172',
+    treeCrop:[0.34,0.01,0.15,0.17],bushCrop:[0.55,0.35,0.10,0.09],mushCrop:[0.77,0.68,0.10,0.07],
+    faunaCrop:[0.39,0.21,0.11,0.11],
     mons:[
       {id:'bes',name:'Besouro de Aço',st:['Larva-Ferro','Besouro de Aço','Titã Ferrífero'],hp:37,atk:13,def:12,sk:'Impacto Solar',powRow:0.04,elem:[0,0]},
       {id:'ser',name:'Seriema-Âmbar',st:['Pinto-Resina','Seriema-Âmbar','Arauto Sísmico'],hp:32,atk:12,def:8,sk:'Raio Dourado',powRow:0.04,elem:[0,1]}
     ]},
-  amazonia:{id:'amazonia',name:'Amazônia',desc:'Floresta densa, palmeiras, rios e energia vital.',g1:'#316e32',g2:'#285c29',w:'#207985',s:'#c2a872',
-    treeCrop:[0,0.17,0.17,0.18],bushCrop:[0.22,0.34,0.11,0.10],mushCrop:[0.88,0.68,0.11,0.08],
-    faunaCrop:[0.02,0.46,0.18,0.16],
+  amazonia:{id:'amazonia',name:'Amazônia',desc:'Floresta densa com palmeiras, mata fechada e rios.',g1:'#316e32',g2:'#285c29',w:'#207985',s:'#c2a872',
+    treeCrop:[0.01,0.18,0.15,0.16],bushCrop:[0.22,0.35,0.10,0.09],mushCrop:[0.88,0.68,0.10,0.07],
+    faunaCrop:[0.62,0.22,0.09,0.09],
     mons:[
       {id:'ave',name:'Ave-Raio',st:['Faísca-Arara','Ave-Raio','Tempestade Rei'],hp:31,atk:14,def:7,sk:'Relâmpago',powRow:0.62,elem:[1,1]},
       {id:'for',name:'Formiga-Seiva',st:['Gota-Operária','Formiga-Seiva','Rainha Látex'],hp:34,atk:11,def:11,sk:'Explosão Ígnea',powRow:0.42,elem:[0,1]}
     ]}
 };
 
-const SAVE_KEY='brasimon_sprites_v1';
+const SAVE_KEY='brasimon_sprites_v2';
 let save={guardians:[]};
 try{const r=localStorage.getItem(SAVE_KEY);if(r)save=JSON.parse(r)}catch(e){}
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
@@ -172,10 +172,14 @@ const resize=()=>{cv.width=innerWidth;cv.height=innerHeight;ctx.imageSmoothingEn
 addEventListener('resize',resize);resize();
 const toast=m=>document.getElementById('toast').textContent=m;
 
-function drawCrop(img,crop,dx,dy,dw,dh,fb){
+// multiply remove o fundo branco sobre o terreno; source-over mantém sprites opacos/escuros
+function drawCrop(img,crop,dx,dy,dw,dh,mode='source-over',fb=null){
   if(img&&img.naturalWidth>0){
     const [rx,ry,rw,rh]=crop;
+    const prev=ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation=mode;
     ctx.drawImage(img,img.naturalWidth*rx,img.naturalHeight*ry,img.naturalWidth*rw,img.naturalHeight*rh,dx,dy,dw,dh);
+    ctx.globalCompositeOperation=prev;
   }else if(fb){
     ctx.fillStyle=fb;ctx.fillRect(dx,dy,dw,dh);
   }
@@ -195,13 +199,13 @@ function startBiome(b){
   S.b=b;S.cbt=null;S.proj=[];S.fx=[];
   S.pl={x:380,y:380,tx:null,ty:null,inv:0,dir:0};S.camp={x:320,y:320};
   S.flora=[];
-  for(let i=0;i<32;i++){
+  for(let i=0;i<28;i++){
     const x=95+Math.random()*(S.w-190),y=90+Math.random()*(S.h-330);
     if(Math.hypot(x-320,y-320)>115)S.flora.push({x,y,kind:i%4===0?'mush':i%3===0?'bush':'tree'});
   }
   const types=['quartz','amethyst','ember'];
   S.ores=[];
-  for(let i=0;i<15;i++){
+  for(let i=0;i<14;i++){
     S.ores.push({x:120+Math.random()*(S.w-240),y:110+Math.random()*(S.h-350),t:types[i%3],got:false});
   }
   S.wild=b.mons.map((m,i)=>({m,x:550+i*320,y:280+(i%2)*210}));
@@ -211,8 +215,8 @@ function startBiome(b){
     {id:3,x:1260,y:580,lvl:3,ok:false,name:'Colosso Ígneo',kind:'elem',ec:[0,1]}
   ];
   S.fauna=[];
-  for(let i=0;i<10;i++){
-    S.fauna.push({x:150+Math.random()*(S.w-300),y:140+Math.random()*(S.h-360),vx:(Math.random()-.5)*30,vy:(Math.random()-.5)*20});
+  for(let i=0;i<8;i++){
+    S.fauna.push({x:150+Math.random()*(S.w-300),y:140+Math.random()*(S.h-360),vx:(Math.random()-.5)*28,vy:(Math.random()-.5)*18});
   }
   if(S.pt){S.pt.x=S.pl.x-36;S.pt.y=S.pl.y+8}
   document.getElementById('scrBiome').classList.add('hidden');
@@ -450,7 +454,6 @@ function loop(now){
     const cb=document.getElementById('btnCtx');
     if(nr&&!S.cbt){cb.textContent=nr.l;cb.classList.remove('hidden')}else cb.classList.add('hidden');
 
-    // RENDERIZAÇÃO
     const c=cam(),sx=S.cbt&&S.cbt.sh>0?(Math.random()-.5)*8:0,bob=Math.sin(S.t*6)*2.5;
     ctx.save();ctx.translate(-c.x+sx,-c.y);
     const tl=48;
@@ -468,25 +471,25 @@ function loop(now){
 
     if(S.cbt){ctx.strokeStyle='rgba(255,77,109,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(S.cbt.r.x,S.cbt.r.y,85,0,6.28);ctx.stroke()}
 
-    // Minérios (Minérios.png)
+    // Minérios com multiply
     S.ores.forEach(o=>{
       if(o.got)return;
       const ox=o.t==='quartz'?0.05:o.t==='amethyst'?0.38:0.70;
-      drawCrop(imgs.ore,[ox,0.12,0.26,0.36],o.x-22,o.y-26,44,44,'#4cc9f0');
+      drawCrop(imgs.ore,[ox,0.12,0.26,0.36],o.x-22,o.y-26,44,44,'multiply','#4cc9f0');
     });
 
-    // Fauna nativa (Referência para animais.png)
+    // Fauna nativa com multiply
     S.fauna.forEach(a=>{
-      drawCrop(imgs.anim,S.b.faunaCrop,a.x-22,a.y-26+bob,44,44,'#d96b38');
+      drawCrop(imgs.anim,S.b.faunaCrop,a.x-22,a.y-26+bob,44,44,'multiply','#d96b38');
     });
 
-    // Inimigos do Vazio e Elementais (Vazio básico.png e Elementais.png)
+    // Inimigos do Vazio e Elementais
     S.rifts.forEach(r=>{
       if(r.ok)return;
       if(r.kind==='vazio'){
-        drawCrop(imgs.vazio,[0.16,0.12,0.70,0.68],r.x-44,r.y-82+bob,88,92,'#3a86ff');
+        drawCrop(imgs.vazio,[0.16,0.12,0.70,0.68],r.x-44,r.y-82+bob,88,92,'source-over','#3a86ff');
       }else{
-        drawCrop(imgs.elem,[r.ec[0]*0.5,r.ec[1]*0.5,0.5,0.5],r.x-36,r.y-68+bob,72,72,'#c84b31');
+        drawCrop(imgs.elem,[r.ec[0]*0.5,r.ec[1]*0.5,0.5,0.5],r.x-36,r.y-68+bob,72,72,'source-over','#c84b31');
       }
       if(S.cbt&&S.cbt.r===r){
         ctx.fillStyle='#111';ctx.fillRect(r.x-32,r.y-88,64,7);
@@ -494,37 +497,37 @@ function loop(now){
       }
     });
 
-    // Brasimons selvagens e parceiro (Elementais.png)
+    // Brasimons selvagens e parceiro
     S.wild.forEach(w=>{
-      drawCrop(imgs.elem,[w.m.elem[0]*0.5,w.m.elem[1]*0.5,0.5,0.5],w.x-30,w.y-56+bob,60,60,'#52b788');
+      drawCrop(imgs.elem,[w.m.elem[0]*0.5,w.m.elem[1]*0.5,0.5,0.5],w.x-30,w.y-56+bob,60,60,'source-over','#52b788');
     });
     if(S.pt){
       const sc=56+S.pt.st*10;
-      drawCrop(imgs.elem,[S.pt.m.elem[0]*0.5,S.pt.m.elem[1]*0.5,0.5,0.5],S.pt.x-sc/2,S.pt.y-sc+bob,sc,sc,'#80ed99');
+      drawCrop(imgs.elem,[S.pt.m.elem[0]*0.5,S.pt.m.elem[1]*0.5,0.5,0.5],S.pt.x-sc/2,S.pt.y-sc+bob,sc,sc,'source-over','#80ed99');
     }
 
-    // Personagem jogador (Referência de personagens.png)
+    // Personagem jogador com multiply
     const charCrop=S.pl.dir===1?[0.12,0.40,0.18,0.18]:S.pl.dir===2?[0.70,0.40,0.18,0.18]:S.pl.dir===3?[0.41,0.14,0.18,0.18]:[0.41,0.40,0.18,0.18];
-    drawCrop(imgs.char,charCrop,S.pl.x-22,S.pl.y-46+bob*0.5,44,52,'#f5c79f');
+    drawCrop(imgs.char,charCrop,S.pl.x-22,S.pl.y-46+bob*0.5,44,52,'multiply','#f5c79f');
 
-    // Vegetação por bioma (Vegetação1 .png)
+    // Vegetação por bioma com multiply
     S.flora.forEach(fl=>{
-      if(fl.kind==='tree')drawCrop(imgs.veg,S.b.treeCrop,fl.x-36,fl.y-72,72,76,'#245721');
-      else if(fl.kind==='bush')drawCrop(imgs.veg,S.b.bushCrop,fl.x-22,fl.y-30,44,34,'#3f8f3b');
-      else drawCrop(imgs.veg,S.b.mushCrop,fl.x-18,fl.y-24,36,28,'#c84b31');
+      if(fl.kind==='tree')drawCrop(imgs.veg,S.b.treeCrop,fl.x-34,fl.y-64,68,68,'multiply','#245721');
+      else if(fl.kind==='bush')drawCrop(imgs.veg,S.b.bushCrop,fl.x-22,fl.y-30,44,34,'multiply','#3f8f3b');
+      else drawCrop(imgs.veg,S.b.mushCrop,fl.x-18,fl.y-24,36,28,'multiply','#c84b31');
     });
 
-    // Projéteis de poder (Poderes.png)
+    // Projéteis de poder
     S.proj.forEach(pr=>{
       const frame=(Math.floor(pr.t)%4)*0.12;
-      drawCrop(imgs.pow,[frame,pr.powRow,0.12,0.08],pr.x-22,pr.y-22,44,44,'#ffd166');
+      drawCrop(imgs.pow,[frame,pr.powRow,0.12,0.08],pr.x-22,pr.y-22,44,44,'lighter','#ffd166');
     });
 
-    // Explosões de impacto (Poderes.png)
+    // Explosões de impacto
     S.fx.forEach(f=>{
       if(f.powRow!==undefined){
         const stage=Math.min(3,Math.floor((1-f.l/.45)*4));
-        drawCrop(imgs.pow,[0.45+stage*0.12,f.powRow,0.12,0.09],f.x-30,f.y-30,60,60,f.col);
+        drawCrop(imgs.pow,[0.45+stage*0.12,f.powRow,0.12,0.09],f.x-30,f.y-30,60,60,'lighter',f.col);
       }else{
         ctx.strokeStyle=f.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.stroke();
       }
