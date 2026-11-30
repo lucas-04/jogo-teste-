@@ -67,7 +67,7 @@ h1{color:#ffd166;font-size:1.3rem;text-align:center;text-shadow:2px 2px #0b100c}
       <div class="row"><span>⚡</span><div class="segbar"><div id="bEn" class="segfill" style="background:#52b788;width:100%"></div></div><span id="tEn">100</span></div>
     </div>
     <div style="margin-top:4px;color:#ffd166" id="hBag">💎0 🔮0 🔥0 | 🧪0</div>
-    <div id="hAssets" style="font-size:.62rem;color:#98e675;margin-top:2px">Sprites: verificando...</div>
+    <div id="hAssets" style="font-size:.62rem;color:#98e675;margin-top:2px">Criaturas PNG: 0/5</div>
   </div>
   <div class="panel" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
     <button class="btn16" id="btnCamp">🔥 Acampar</button>
@@ -100,19 +100,22 @@ h1{color:#ffd166;font-size:1.3rem;text-align:center;text-shadow:2px 2px #0b100c}
 
 <script>
 (()=>{
-const FILES={
-  vazio:'./Vazio básico.png',
-  elem:'./Elementais.png',
-  veg:'./Vegetação1.png',
-  char:'./Referência de personagens.png',
-  anim:'./Referência para animais.png',
-  ore:'./Minérios.png',
-  pow:'./Poderes.png',
-  hud:'./Barra de vida.png'
+// Nomes exatos dos ficheiros das criaturas na raiz do repositório jogo-teste-
+const CREATURE_FILES={
+  besouro:'./Besouro de aço.png',
+  preguica:'./Preguiça cipó.png',
+  raposa:'./Raposa de sal.png',
+  garca:'./Garça junco.png',
+  averaio:'./Ave raio.png'
 };
 
-// Remove fundo branco ou sólido das bordas para evitar caixas flutuantes
-function stripBackground(img){
+const BASE_FILES={
+  ore:'./Minérios.png',
+  pow:'./Poderes.png'
+};
+
+// Remove fundo sólido/claro à volta da grelha 2x2 sem deixar caixa opaca
+function stripSheetBackground(img){
   const c=document.createElement('canvas');
   c.width=img.naturalWidth;c.height=img.naturalHeight;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;
@@ -120,39 +123,52 @@ function stripBackground(img){
   try{
     const id=g.getImageData(0,0,c.width,c.height);
     const d=id.data;
-    // Amostra cor de fundo no canto superior esquerdo
-    const bgR=d[0],bgG=d[1],bgB=d[2];
-    const isNearBg=(r,g2,b)=>{
-      const distBg=Math.hypot(r-bgR,g2-bgG,b-bgB);
-      const isWhite=r>236&&g2>236&&b>236;
-      return distBg<28||isWhite;
-    };
+    const samples=[
+      [4,4],
+      [Math.floor(c.width*.52),4],
+      [4,Math.floor(c.height*.52)],
+      [Math.floor(c.width*.52),Math.floor(c.height*.52)]
+    ].map(([sx,sy])=>{
+      const idx=(sy*c.width+sx)*4;
+      return [d[idx],d[idx+1],d[idx+2]];
+    });
     for(let i=0;i<d.length;i+=4){
-      if(d[i+3]>0&&isNearBg(d[i],d[i+1],d[i+2])){
-        d[i+3]=0;
-      }
+      if(d[i+3]===0)continue;
+      const r=d[i],gr=d[i+1],b=d[i+2];
+      const matchesBg=samples.some(([sr,sg,sb])=>Math.hypot(r-sr,gr-sg,b-sb)<34);
+      const isBrightBg=r>235&&gr>235&&b>235;
+      if(matchesBg||isBrightBg)d[i+3]=0;
     }
     g.putImageData(id,0,0);
   }catch(e){}
   return c;
 }
 
-const cleanImgs={};
-let loadedCount=0;
-Object.entries(FILES).forEach(([k,src])=>{
+const cleanCreatures={};
+const cleanBase={};
+let loadedCreatures=0;
+
+Object.entries(CREATURE_FILES).forEach(([k,src])=>{
   const im=new Image();
-  im.onload=()=>{
-    cleanImgs[k]=stripBackground(im);
-    loadedCount++;updAssetStatus();
-  };
-  im.onerror=()=>{cleanImgs[k]=null;updAssetStatus()};
+  im.onload=()=>{cleanCreatures[k]=stripSheetBackground(im);loadedCreatures++;updAssetStatus()};
+  im.onerror=()=>{cleanCreatures[k]=null;updAssetStatus()};
+  im.src=encodeURI(src);
+});
+
+Object.entries(BASE_FILES).forEach(([k,src])=>{
+  const im=new Image();
+  im.onload=()=>{cleanBase[k]=stripSheetBackground(im)};
+  im.onerror=()=>{cleanBase[k]=null};
   im.src=encodeURI(src);
 });
 
 function updAssetStatus(){
   const el=document.getElementById('hAssets');
-  if(el)el.textContent=`Sprites: ${loadedCount}/8`;
+  if(el)el.textContent=`Criaturas PNG: ${loadedCreatures}/5`;
 }
+
+// Ordem das células 2x2: [0]=frente, [1]=costas, [2]=esquerda, [3]=direita
+const DIR_CELLS=[[0,0],[1,0],[0,1],[1,1]];
 
 const BIOMES={
   caatinga:{id:'caatinga',name:'Caatinga',desc:'Solo arenoso rachado, trilhas avermelhadas, rochas, cactos e árvores secas.',
@@ -162,8 +178,8 @@ const BIOMES={
     cactusMain:'#4f8c46',cactusLight:'#82bf63',cactusDark:'#2b5727',
     woodMain:'#9c785c',woodLight:'#c79f7e',woodDark:'#5e4330',
     mons:[
-      {id:'sal',name:'Arara-Brasa',st:['Filhote-Arara','Arara-Brasa','Guardiã Solar'],hp:32,atk:13,def:8,sk:'Chama Viva',powRow:0.42,palette:['#1f2942','#2b6cb0','#e63946','#ffd166']},
-      {id:'bra',name:'Onça-Pedra',st:['Filhote-Onça','Onça-Pedra','Titã do Sertão'],hp:34,atk:12,def:10,sk:'Impacto Solar',powRow:0.04,palette:['#d9822b','#f4a261','#2b1d14','#fff3b0']}
+      {id:'bes',name:'Besouro de Aço',spriteKey:'besouro',st:['Besouro de Aço','Besouro-Forja','Titã de Bronze'],hp:35,atk:13,def:11,sk:'Impacto Solar',powRow:0.04,palette:['#231b18','#8c583a','#c4885a','#e63946']},
+      {id:'rap',name:'Raposa de Sal',spriteKey:'raposa',st:['Filhote de Sal','Raposa de Sal','Guardiã Gélida'],hp:32,atk:13,def:8,sk:'Lança Gélida',powRow:0.62,palette:['#1e2d3d','#5c88a8','#9ec5de','#e0fbfc']}
     ]},
   cerrado:{id:'cerrado',name:'Cerrado',desc:'Terra ocre rachada, trilhas de barro, troncos retorcidos e pedras.',
     gBase:'#c4a44d',gShade:'#a38333',gCrack:'#785c1b',gHi:'#dcc06c',
@@ -172,8 +188,8 @@ const BIOMES={
     cactusMain:'#638f3d',cactusLight:'#92bf58',cactusDark:'#385920',
     woodMain:'#8f623d',woodLight:'#ba875b',woodDark:'#57371e',
     mons:[
-      {id:'bes',name:'Guará-Dourado',st:['Filhote-Guará','Guará-Dourado','Lobo do Cerrado'],hp:35,atk:13,def:10,sk:'Raio Dourado',powRow:0.04,palette:['#c84b31','#e76f51','#3d1e14','#ffd166']},
-      {id:'ser',name:'Seriema-Âmbar',st:['Filhote-Seriema','Seriema-Âmbar','Arauto Sísmico'],hp:31,atk:12,def:8,sk:'Lança Gélida',powRow:0.62,palette:['#8d6e63','#bcaaa4','#2d241e','#ffe082']}
+      {id:'rap2',name:'Raposa de Sal',spriteKey:'raposa',st:['Filhote de Sal','Raposa de Sal','Lobo de Cristal'],hp:34,atk:13,def:9,sk:'Raio Dourado',powRow:0.04,palette:['#233342','#6b9ac4','#a8d0e6','#ffd166']},
+      {id:'bes2',name:'Besouro de Aço',spriteKey:'besouro',st:['Larva-Aço','Besouro de Aço','Colosso Blindado'],hp:37,atk:12,def:12,sk:'Chama Viva',powRow:0.42,palette:['#1f242d','#5c6b73','#9db4c0','#ff6b35']}
     ]},
   mata:{id:'mata',name:'Mata Atlântica',desc:'Solo fértil sombreado, trilhas de terra, rochas com musgo e vegetação.',
     gBase:'#5b8c3e',gShade:'#446e2c',gCrack:'#2d4d1b',gHi:'#78ab54',
@@ -182,8 +198,8 @@ const BIOMES={
     cactusMain:'#3b8538',cactusLight:'#6ab858',cactusDark:'#20521f',
     woodMain:'#734c2e',woodLight:'#9e6d45',woodDark:'#422916',
     mons:[
-      {id:'cipo',name:'Coral-Mística',st:['Filhote-Coral','Coral-Mística','Espírito da Mata'],hp:36,atk:12,def:11,sk:'Onda Verde',powRow:0.82,palette:['#2b2d42','#e63946','#f1faee','#72efdd']},
-      {id:'orq',name:'Quati-Folha',st:['Filhote-Quati','Quati-Folha','Guardião Verde'],hp:33,atk:11,def:9,sk:'Raio Púrpura',powRow:0.22,palette:['#6d4c41','#a1887f','#261812','#a7f3d0']}
+      {id:'preg',name:'Preguiça Cipó',spriteKey:'preguica',st:['Broto-Preguiça','Preguiça Cipó','Colosso Bromélia'],hp:38,atk:10,def:13,sk:'Onda Verde',powRow:0.82,palette:['#253822','#588157','#a3b18a','#f77f00']},
+      {id:'gar',name:'Garça Junco',spriteKey:'garca',st:['Filhote-Garça','Garça Junco','Oráculo da Mata'],hp:32,atk:12,def:9,sk:'Raio Púrpura',powRow:0.22,palette:['#24362d','#52796f','#95b8a8','#c77dff']}
     ]},
   amazonia:{id:'amazonia',name:'Amazônia',desc:'Chão de floresta rico em detalhes, trilhas úmidas, raízes e rochas.',
     gBase:'#467836',gShade:'#325c25',gCrack:'#1f3d16',gHi:'#60964c',
@@ -192,8 +208,8 @@ const BIOMES={
     cactusMain:'#2f7a38',cactusLight:'#58ad57',cactusDark:'#18471e',
     woodMain:'#694429',woodLight:'#91623e',woodDark:'#3b2413',
     mons:[
-      {id:'ave',name:'Tucano-Raio',st:['Filhote-Tucano','Tucano-Raio','Tempestade Rei'],hp:32,atk:14,def:8,sk:'Relâmpago',powRow:0.62,palette:['#1d263b','#f77f00','#fcbf49','#4cc9f0']},
-      {id:'for',name:'Jaguatirica-Seiva',st:['Filhote-Jagua','Jaguatirica-Seiva','Rainha da Selva'],hp:34,atk:12,def:10,sk:'Explosão Ígnea',powRow:0.42,palette:['#d49b35','#f2c14e','#2c1e10','#80ed99']}
+      {id:'ave',name:'Ave Raio',spriteKey:'averaio',st:['Faísca-Arara','Ave Raio','Tempestade Rei'],hp:32,atk:14,def:8,sk:'Relâmpago',powRow:0.62,palette:['#162238','#274c77','#f9c74f','#4cc9f0']},
+      {id:'preg2',name:'Preguiça Cipó',spriteKey:'preguica',st:['Filhote-Musgo','Preguiça Cipó','Guardiã da Selva'],hp:36,atk:11,def:11,sk:'Explosão Ígnea',powRow:0.42,palette:['#1f3320','#4d7c4f','#90be6d','#ff9f1c']}
     ]},
   pantanal:{id:'pantanal',name:'Pantanal',desc:'Solo alagadiço e rachado nas margens, trilhas de barro, pedras e fauna.',
     gBase:'#7a8f46',gShade:'#5f7033',gCrack:'#424f21',gHi:'#99b05b',
@@ -202,8 +218,8 @@ const BIOMES={
     cactusMain:'#3e8247',cactusLight:'#6db86e',cactusDark:'#214d27',
     woodMain:'#6e492c',woodLight:'#966742',woodDark:'#3d2716',
     mons:[
-      {id:'tui',name:'Tuiuiú-Névoa',st:['Filhote-Tuiuiú','Tuiuiú-Névoa','Senhor das Águas'],hp:35,atk:12,def:10,sk:'Lança Gélida',powRow:0.62,palette:['#e5e5e5','#2b2d42','#d90429','#90e0ef']},
-      {id:'cap',name:'Capivara-Raiz',st:['Filhote-Capivara','Capivara-Raiz','Colosso do Brejo'],hp:37,atk:11,def:12,sk:'Onda Verde',powRow:0.82,palette:['#9c6644','#ddb892','#3b2516','#b7e4c7']}
+      {id:'gar2',name:'Garça Junco',spriteKey:'garca',st:['Filhote-Garça','Garça Junco','Senhor das Águas'],hp:35,atk:12,def:10,sk:'Lança Gélida',powRow:0.62,palette:['#23352e','#52796f','#a3c4bc','#90e0ef']},
+      {id:'ave2',name:'Ave Raio',spriteKey:'averaio',st:['Faísca-Arara','Ave Raio','Arauto do Brejo'],hp:34,atk:13,def:9,sk:'Onda Verde',powRow:0.82,palette:['#1d2d44','#3e5c76','#f3ca40','#80ed99']}
     ]}
 };
 
@@ -319,37 +335,38 @@ function getWellSprite(b){
   })).get(k);
 }
 
-// Criatura RPG em pixel art expressivo sem fundo retangular
-function getCreatureSprite(pal,stage=0){
-  const k='cr_'+pal.join('_')+'_'+stage;
+function getFallbackCreature(pal,dir){
+  const k='fcr_'+pal.join('_')+'_'+dir;
   if(cache.has(k))return cache.get(k);
   const [cDark,cBody,cHi,cAcc]=pal;
-  const sc=1+stage*0.18;
   return cache.set(k,makeCanvas(48,48,(g)=>{
-    // Sombra no solo
-    px(g,12,41,24,4,'rgba(0,0,0,.35)');
-    // Contorno escuro
-    px(g,13,12,22,22,cDark);
-    px(g,11,16,26,14,cDark);
-    // Orelhas / chifres / crista
+    px(g,12,41,24,4,'rgba(0,0,0,.32)');
+    px(g,13,12,22,22,cDark);px(g,11,16,26,14,cDark);
     px(g,13,7,6,7,cDark);px(g,14,8,4,5,cAcc);
     px(g,29,7,6,7,cDark);px(g,30,8,4,5,cAcc);
-    // Corpo principal e luz
-    px(g,14,14,20,18,cBody);
-    px(g,12,17,24,12,cBody);
-    px(g,16,15,12,6,cHi);
-    // Patinhas
+    px(g,14,14,20,18,cBody);px(g,12,17,24,12,cBody);px(g,16,15,12,6,cHi);
     px(g,15,32,6,7,cDark);px(g,16,32,4,5,cBody);
     px(g,27,32,6,7,cDark);px(g,28,32,4,5,cBody);
-    // Olhos expressivos com brilho
-    px(g,17,20,4,5,'#111');px(g,18,20,2,2,'#fff');
-    px(g,27,20,4,5,'#111');px(g,28,20,2,2,'#fff');
-    // Focinho / bico
-    px(g,22,25,4,3,cAcc);
+    if(dir!==3){
+      const ex=dir===2?19:17;
+      px(g,ex,20,4,5,'#111');px(g,ex+1,20,2,2,'#fff');
+      if(dir===0)px(g,27,20,4,5,'#111'),px(g,28,20,2,2,'#fff');
+      px(g,22,25,4,3,cAcc);
+    }
   })).get(k);
 }
 
-// Personagem pixel art sem fundo retangular
+function drawCreature(spriteKey,pal,dir,dx,dy,dw,dh){
+  const sheet=cleanCreatures[spriteKey];
+  if(sheet&&sheet.width>0){
+    const [cx,cy]=DIR_CELLS[dir%4];
+    const cw=sheet.width/2,ch=sheet.height/2;
+    ctx.drawImage(sheet,cx*cw,cy*ch,cw,ch,dx,dy,dw,dh);
+  }else{
+    ctx.drawImage(getFallbackCreature(pal,dir),dx,dy,dw,dh);
+  }
+}
+
 function getExplorerSprite(variant,dir,step){
   const k='exp_'+variant+'_'+dir+'_'+step;
   if(cache.has(k))return cache.get(k);
@@ -360,21 +377,16 @@ function getExplorerSprite(variant,dir,step){
   const bobY=step?1:0;
   return cache.set(k,makeCanvas(32,44,(g)=>{
     px(g,9,38,14,4,'rgba(0,0,0,.32)');
-    // Cabelo / chapéu
-    px(g,10,6+bobY,12,10,hair);
-    px(g,9,8+bobY,14,7,hair);
+    px(g,10,6+bobY,12,10,hair);px(g,9,8+bobY,14,7,hair);
     if(variant===1)px(g,8,11+bobY,16,7,hair);
-    // Rosto (quando não está de costas)
     if(dir!==3){
       px(g,11,11+bobY,10,7,skin);
       const ex=dir===1?12:dir===2?17:13;
       px(g,ex,14+bobY,2,2,'#14110f');
       if(dir===0)px(g,18,14+bobY,2,2,'#14110f');
     }
-    // Camisa
     px(g,10,18+bobY,12,10,shirt);
     px(g,7,19+bobY,3,7,shirt);px(g,22,19+bobY,3,7,shirt);
-    // Calça e pernas com passo
     px(g,11,28+bobY,10,5,pants);
     const lOff=step?2:0,rOff=step?-2:0;
     px(g,11,33+bobY+lOff,4,5,pants);px(g,11,37+bobY+lOff,4,2,'#222');
@@ -382,7 +394,7 @@ function getExplorerSprite(variant,dir,step){
   })).get(k);
 }
 
-const SAVE_KEY='brasimon_final_v1';
+const SAVE_KEY='brasimon_2x2_v2';
 let save={guardians:[],charVariant:0};
 try{const r=localStorage.getItem(SAVE_KEY);if(r)save=Object.assign({guardians:[],charVariant:0},JSON.parse(r))}catch(e){}
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
@@ -452,17 +464,19 @@ function startBiome(b){
   for(let i=0;i<14;i++){
     S.ores.push({x:160+((i*233)%1260),y:160+((i*173)%740),t:types[i%3],got:false});
   }
-  S.wild=b.mons.map((m,i)=>({m,x:620+i*340,y:310+(i%2)*190}));
+  S.wild=b.mons.map((m,i)=>({m,x:620+i*340,y:310+(i%2)*190,dir:0}));
   S.rifts=[
-    {id:1,x:780,y:490,lvl:1,ok:false,name:'Espectro do Vazio',kind:'vazio',pal:['#1b263b','#415a77','#778da9','#4cc9f0']},
-    {id:2,x:1120,y:360,lvl:2,ok:false,name:'Golem de Rocha',kind:'elem',pal:['#3d312a','#7f5539','#b08968','#ffd166']},
-    {id:3,x:1300,y:560,lvl:3,ok:false,name:'Colosso Ígneo',kind:'elem',pal:['#4a1510','#c84b31','#f77f00','#ffd166']}
+    {id:1,x:780,y:490,lvl:1,ok:false,name:'Espectro do Vazio',spriteKey:'raposa',pal:['#1b263b','#415a77','#778da9','#4cc9f0'],dir:0},
+    {id:2,x:1120,y:360,lvl:2,ok:false,name:'Golem de Rocha',spriteKey:'besouro',pal:['#3d312a','#7f5539','#b08968','#ffd166'],dir:0},
+    {id:3,x:1300,y:560,lvl:3,ok:false,name:'Colosso Ígneo',spriteKey:'averaio',pal:['#4a1510','#c84b31','#f77f00','#ffd166'],dir:0}
   ];
   S.fauna=[];
   for(let i=0;i<8;i++){
-    S.fauna.push({x:260+i*140,y:240+(i%3)*170,vx:(i%2?1:-1)*24,vy:(i%3===0?1:-1)*14,pal:['#8d5b4c','#c68b59','#e6ccb2','#52b788']});
+    const vx=(i%2?1:-1)*24,vy=(i%3===0?1:-1)*14;
+    const dir=Math.abs(vx)>Math.abs(vy)?(vx<0?2:3):(vy<0?1:0);
+    S.fauna.push({x:260+i*140,y:240+(i%3)*170,vx,vy,dir,spriteKey:'garca',pal:['#8d5b4c','#c68b59','#e6ccb2','#52b788']});
   }
-  if(S.pt){S.pt.x=S.pl.x-36;S.pt.y=S.pl.y+8}
+  if(S.pt){S.pt.x=S.pl.x-36;S.pt.y=S.pl.y+8;S.pt.dir=0}
   document.getElementById('scrBiome').classList.add('hidden');
   document.getElementById('hudTop').classList.remove('hidden');
   document.getElementById('hudBot').classList.remove('hidden');
@@ -493,7 +507,7 @@ function drawFencePlot(b){
   px(ctx,fx,fy+fh,fw,4,b.woodDark);px(ctx,fx,fy+fh+1,fw,2,b.woodMain);
   px(ctx,fx,fy,4,fh,b.woodDark);px(ctx,fx+fw,fy,4,fh+4,b.woodDark);
   for(let pxX=fx;pxX<=fx+fw;pxX+=44){
-    px(ctx,pxX-2,fy-6,6,14,b.woodDark);px(g=ctx,pxX-1,fy-5,4,12,b.woodLight);
+    px(ctx,pxX-2,fy-6,6,14,b.woodDark);px(ctx,pxX-1,fy-5,4,12,b.woodLight);
   }
 }
 
@@ -591,7 +605,7 @@ function openRitual(w){
   `);
   document.getElementById('rYes').onclick=()=>{
     const m=w.m;
-    S.pt={m,st:0,hp:m.hp,mhp:m.hp,atk:m.atk,def:m.def,elo:25,en:100,x:S.pl.x-36,y:S.pl.y+8};
+    S.pt={m,st:0,hp:m.hp,mhp:m.hp,atk:m.atk,def:m.def,elo:25,en:100,x:S.pl.x-36,y:S.pl.y+8,dir:0};
     S.wild=S.wild.filter(x=>x!==w);updHud();closeM();toast(`Elo Vital firmado com ${m.st[0]}!`);
   };
 }
@@ -632,7 +646,7 @@ function winCombat(r){
 }
 
 function losePartner(){
-  const n=S.pt.m.st[S.pt.st];S.cbt=null;updCbtBtn();S.pt=null;updHud();
+  const n=S.pt.m.st[S.pt.m.st];S.cbt=null;updCbtBtn();S.pt=null;updHud();
   modal(`<h2 style="color:#ff6b6b">💔 Elo Vital Rompido</h2><p><strong>${n}</strong> caiu diante do Vazio e o vínculo encerrou definitivamente.</p><div class="acts"><button class="btn16" onclick="closeM()">Seguir</button></div>`);
 }
 
@@ -661,7 +675,11 @@ function loop(now){
     if(S.pt){
       const gx=S.cbt?S.cbt.r.x-54:S.pl.x-34,gy=S.cbt?S.cbt.r.y+8:S.pl.y+8;
       const dx=gx-S.pt.x,dy=gy-S.pt.y,d=Math.hypot(dx,dy);
-      if(d>14){S.pt.x+=(dx/d)*170*dt;S.pt.y+=(dy/d)*170*dt}
+      if(d>14){
+        const mvx=(dx/d)*170*dt,mvy=(dy/d)*170*dt;
+        S.pt.x+=mvx;S.pt.y+=mvy;
+        S.pt.dir=Math.abs(mvx)>Math.abs(mvy)?(mvx<0?2:3):(mvy<0?1:0);
+      }
     }
 
     S.ores.forEach(o=>{
@@ -714,8 +732,8 @@ function loop(now){
 
     S.fauna.forEach(a=>{
       a.x+=a.vx*dt;a.y+=a.vy*dt;
-      if(a.x<90||a.x>S.w-90)a.vx*=-1;
-      if(a.y<90||a.y>S.h-120)a.vy*=-1;
+      if(a.x<90||a.x>S.w-90){a.vx*=-1;a.dir=a.vx<0?2:3}
+      if(a.y<90||a.y>S.h-120){a.vy*=-1;a.dir=a.vy<0?1:0}
     });
 
     let nr=null;
@@ -753,52 +771,51 @@ function loop(now){
     S.cacti.forEach(ct=>ctx.drawImage(getMandacaruSprite(S.b,ct.tall),ct.x-28,ct.y-62));
     S.trees.forEach(tr=>ctx.drawImage(getDryTreeSprite(S.b,tr.v),tr.x-40,tr.y-80));
 
-    // 5. Minérios sem fundo branco
+    // 5. Minérios
     S.ores.forEach(o=>{
       if(o.got)return;
       const ox=o.t==='quartz'?0.05:o.t==='amethyst'?0.38:0.70;
-      drawCrop(cleanImgs.ore,[ox,0.12,0.26,0.36],o.x-20,o.y-24,40,40,'source-over','#4cc9f0');
+      drawCrop(cleanBase.ore,[ox,0.12,0.26,0.36],o.x-20,o.y-24,40,40,'source-over','#4cc9f0');
     });
 
-    // 6. Fauna nativa em pixel art sem caixa
+    // 6. Fauna nativa
     S.fauna.forEach(a=>{
-      ctx.drawImage(getCreatureSprite(a.pal,0),a.x-18,a.y-26+bob,36,36);
+      drawCreature(a.spriteKey,a.pal,a.dir,a.x-18,a.y-26+bob,36,36);
     });
 
-    // 7. Inimigos do Vazio e Elementais sem caixa
+    // 7. Inimigos do Vazio e Elementais
     S.rifts.forEach(r=>{
       if(r.ok)return;
-      const sp=getCreatureSprite(r.pal,r.lvl-1);
-      ctx.drawImage(sp,r.x-32,r.y-58+bob,64,64);
+      const sc=60+r.lvl*6;
+      drawCreature(r.spriteKey,r.pal,r.dir,r.x-sc/2,r.y-sc+8+bob,sc,sc);
       if(S.cbt&&S.cbt.r===r){
-        px(ctx,r.x-32,r.y-68,64,7,'#111');
-        px(ctx,r.x-31,r.y-67,62*(S.cbt.ehp/S.cbt.emhp),5,'#ff4d6d');
+        px(ctx,r.x-32,r.y-sc-2,64,7,'#111');
+        px(ctx,r.x-31,r.y-sc-1,62*(S.cbt.ehp/S.cbt.emhp),5,'#ff4d6d');
       }
     });
 
-    // 8. Brasimons selvagens e parceiro sem caixa
+    // 8. Brasimons selvagens e parceiro
     S.wild.forEach(w=>{
-      ctx.drawImage(getCreatureSprite(w.m.palette,0),w.x-24,w.y-44+bob,48,48);
+      drawCreature(w.m.spriteKey,w.m.palette,w.dir,w.x-24,w.y-44+bob,48,48);
     });
     if(S.pt){
       const sc=48+S.pt.st*8;
-      ctx.drawImage(getCreatureSprite(S.pt.m.palette,S.pt.st),S.pt.x-sc/2,S.pt.y-sc+bob,sc,sc);
+      drawCreature(S.pt.m.spriteKey,S.pt.m.palette,S.pt.dir||0,S.pt.x-sc/2,S.pt.y-sc+bob,sc,sc);
     }
 
-    // 9. Personagem sem quadro flutuando
+    // 9. Personagem
     const stepFrame=S.pl.walkT>0?Math.floor(S.pl.walkT)%2:0;
-    const pSprite=getExplorerSprite(save.charVariant||0,S.pl.dir,stepFrame);
-    ctx.drawImage(pSprite,S.pl.x-20,S.pl.y-44,40,54);
+    ctx.drawImage(getExplorerSprite(save.charVariant||0,S.pl.dir,stepFrame),S.pl.x-20,S.pl.y-44,40,54);
 
     // 10. Projéteis e efeitos
     S.proj.forEach(pr=>{
       const frame=(Math.floor(pr.t)%4)*0.12;
-      drawCrop(cleanImgs.pow,[frame,pr.powRow,0.12,0.08],pr.x-22,pr.y-22,44,44,'lighter','#ffd166');
+      drawCrop(cleanBase.pow,[frame,pr.powRow,0.12,0.08],pr.x-22,pr.y-22,44,44,'lighter','#ffd166');
     });
     S.fx.forEach(f=>{
       if(f.powRow!==undefined){
         const stage=Math.min(3,Math.floor((1-f.l/.45)*4));
-        drawCrop(cleanImgs.pow,[0.45+stage*0.12,f.powRow,0.12,0.09],f.x-30,f.y-30,60,60,'lighter',f.col);
+        drawCrop(cleanBase.pow,[0.45+stage*0.12,f.powRow,0.12,0.09],f.x-30,f.y-30,60,60,'lighter',f.col);
       }else{
         ctx.strokeStyle=f.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.stroke();
       }
