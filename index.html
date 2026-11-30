@@ -44,7 +44,7 @@ h1{color:#ffd166;font-size:1.3rem;text-align:center;text-shadow:2px 2px #0b100c}
 <div id="scrBiome" class="overlay">
   <div class="box" style="margin-bottom:8px">
     <h1>BRASIMON: ELO VITAL</h1>
-    <p class="sub">Biomas brasileiros com fauna e flora próprias, minérios para troca por itens e combate contra o Vazio.</p>
+    <p class="sub">Biomas brasileiros com textura de solo, fauna e flora próprias, minérios para troca por itens e combate contra o Vazio.</p>
     <div id="guardInfo" class="sub" style="color:#ffd166;margin:0"></div>
   </div>
   <div class="grid" id="biomeGrid"></div>
@@ -93,7 +93,6 @@ h1{color:#ffd166;font-size:1.3rem;text-align:center;text-shadow:2px 2px #0b100c}
 
 <script>
 (()=>{
-// Ficheiros na raiz do repositório GitHub
 const FILES={
   vazio:'./Vazio básico.png',
   elem:'./Elementais.png',
@@ -119,30 +118,29 @@ function updAssetStatus(){
   if(el)el.textContent=`Sprites ativos: ${loadedCount}/8`;
 }
 
-// Recortes calibrados [rx, ry, rw, rh]
 const BIOMES={
-  caatinga:{id:'caatinga',name:'Caatinga',desc:'Sertão dourado com arbustos secos, rochas e cristais.',g1:'#b38652',g2:'#a17747',w:'#3c9199',s:'#e3cc9b',
+  caatinga:{id:'caatinga',name:'Caatinga',desc:'Solo arenoso rachado, arbustos secos e cristais.',base:'#b88952',dark:'#9c703e',hi:'#cfa26b',speck:'#7c562c',w:'#3c9199',s:'#e3cc9b',
     treeCrop:[0.44,0.45,0.12,0.11],bushCrop:[0.66,0.55,0.11,0.08],mushCrop:[0.56,0.55,0.11,0.08],
     faunaCrop:[0.26,0.53,0.11,0.08],
     mons:[
       {id:'sal',name:'Espectro de Sal',st:['Quartzo-Guará','Espectro de Sal','Miragem Solar'],hp:31,atk:13,def:8,sk:'Lança Gélida',powRow:0.62,elem:[1,1]},
       {id:'bra',name:'Calango-Brasa',st:['Faísca-Calango','Calango-Brasa','Dragão Sertão'],hp:30,atk:13,def:7,sk:'Chama Viva',powRow:0.42,elem:[0,1]}
     ]},
-  mata:{id:'mata',name:'Mata Atlântica',desc:'Floresta úmida com copas verdes, arbustos e cogumelos.',g1:'#458235',g2:'#3c732e',w:'#2b8a96',s:'#d9c084',
+  mata:{id:'mata',name:'Mata Atlântica',desc:'Solo fértil com musgo, folhas caídas e árvores.',base:'#438034',dark:'#356928',hi:'#599c46',speck:'#264d1c',w:'#2b8a96',s:'#d9c084',
     treeCrop:[0.01,0.01,0.15,0.17],bushCrop:[0.01,0.35,0.10,0.09],mushCrop:[0.45,0.68,0.10,0.07],
     faunaCrop:[0.51,0.22,0.09,0.09],
     mons:[
       {id:'cipo',name:'Guardião de Cipó',st:['Broto-Preguiça','Guardião de Cipó','Colosso Bromélia'],hp:38,atk:9,def:13,sk:'Onda Verde',powRow:0.82,elem:[0,0]},
       {id:'orq',name:'Sapo-Orquídea',st:['Girino-Pétala','Sapo-Orquídea','Oráculo Névoa'],hp:32,atk:11,def:9,sk:'Raio Púrpura',powRow:0.22,elem:[1,0]}
     ]},
-  cerrado:{id:'cerrado',name:'Cerrado',desc:'Savana dourada com troncos, copas claras e minérios.',g1:'#998f3a',g2:'#877e31',w:'#34848f',s:'#d6b172',
+  cerrado:{id:'cerrado',name:'Cerrado',desc:'Terra ocre com capim seco, cascalho e minérios.',base:'#9c903b',dark:'#80762c',hi:'#b8ab4c',speck:'#5e551d',w:'#34848f',s:'#d6b172',
     treeCrop:[0.34,0.01,0.15,0.17],bushCrop:[0.55,0.35,0.10,0.09],mushCrop:[0.77,0.68,0.10,0.07],
     faunaCrop:[0.39,0.21,0.11,0.11],
     mons:[
       {id:'bes',name:'Besouro de Aço',st:['Larva-Ferro','Besouro de Aço','Titã Ferrífero'],hp:37,atk:13,def:12,sk:'Impacto Solar',powRow:0.04,elem:[0,0]},
       {id:'ser',name:'Seriema-Âmbar',st:['Pinto-Resina','Seriema-Âmbar','Arauto Sísmico'],hp:32,atk:12,def:8,sk:'Raio Dourado',powRow:0.04,elem:[0,1]}
     ]},
-  amazonia:{id:'amazonia',name:'Amazônia',desc:'Floresta densa com palmeiras, mata fechada e rios.',g1:'#316e32',g2:'#285c29',w:'#207985',s:'#c2a872',
+  amazonia:{id:'amazonia',name:'Amazônia',desc:'Chão úmido de floresta com raízes e serapilheira.',base:'#2f6b31',dark:'#235225',hi:'#458746',speck:'#183b19',w:'#207985',s:'#c2a872',
     treeCrop:[0.01,0.18,0.15,0.16],bushCrop:[0.22,0.35,0.10,0.09],mushCrop:[0.88,0.68,0.10,0.07],
     faunaCrop:[0.62,0.22,0.09,0.09],
     mons:[
@@ -151,7 +149,36 @@ const BIOMES={
     ]}
 };
 
-const SAVE_KEY='brasimon_sprites_v2';
+const patCache=new Map();
+function getGroundPattern(b){
+  if(patCache.has(b.id))return patCache.get(b.id);
+  const sz=128;
+  const c=document.createElement('canvas');c.width=sz;c.height=sz;
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  g.fillStyle=b.base;g.fillRect(0,0,sz,sz);
+
+  // Manchas orgânicas pixeladas no solo
+  let seed=b.id.split('').reduce((a,ch)=>a+ch.charCodeAt(0)*37,19);
+  const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
+
+  for(let i=0;i<180;i++){
+    const x=Math.floor(rnd()*sz),y=Math.floor(rnd()*sz);
+    const w=2+Math.floor(rnd()*5),h=2+Math.floor(rnd()*4);
+    g.fillStyle=rnd()>.5?b.dark:b.hi;
+    g.fillRect(x,y,w,h);
+  }
+  for(let i=0;i<42;i++){
+    const x=Math.floor(rnd()*sz),y=Math.floor(rnd()*sz);
+    g.fillStyle=b.speck;
+    g.fillRect(x,y,2,2);
+    if(rnd()>.65)g.fillRect(x+2,y+1,2,2);
+  }
+  const pat=ctx.createPattern(c,'repeat');
+  patCache.set(b.id,pat);
+  return pat;
+}
+
+const SAVE_KEY='brasimon_sprites_v3';
 let save={guardians:[]};
 try{const r=localStorage.getItem(SAVE_KEY);if(r)save=JSON.parse(r)}catch(e){}
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
@@ -172,7 +199,6 @@ const resize=()=>{cv.width=innerWidth;cv.height=innerHeight;ctx.imageSmoothingEn
 addEventListener('resize',resize);resize();
 const toast=m=>document.getElementById('toast').textContent=m;
 
-// multiply remove o fundo branco sobre o terreno; source-over mantém sprites opacos/escuros
 function drawCrop(img,crop,dx,dy,dw,dh,mode='source-over',fb=null){
   if(img&&img.naturalWidth>0){
     const [rx,ry,rw,rh]=crop;
@@ -456,12 +482,26 @@ function loop(now){
 
     const c=cam(),sx=S.cbt&&S.cbt.sh>0?(Math.random()-.5)*8:0,bob=Math.sin(S.t*6)*2.5;
     ctx.save();ctx.translate(-c.x+sx,-c.y);
-    const tl=48;
-    for(let r=Math.floor(c.y/tl);r<=Math.ceil((c.y+cv.height)/tl);r++){
-      for(let col=Math.floor(c.x/tl);col<=Math.ceil((c.x+cv.width)/tl);col++){
-        const x=col*tl,y=r*tl;
-        ctx.fillStyle=y>=S.h-165?S.b.w:y>=S.h-198?S.b.s:(r+col)%2?S.b.g2:S.b.g1;
-        ctx.fillRect(x,y,tl,tl);
+
+    // Solo texturizado sem grade de quadrados
+    ctx.fillStyle=getGroundPattern(S.b)||S.b.base;
+    ctx.fillRect(c.x-16,c.y-16,cv.width+32,cv.height+32);
+
+    // Margem e água com textura discreta
+    const shoreY=S.h-198,waterY=S.h-165;
+    if(c.y+cv.height>shoreY){
+      ctx.fillStyle=S.b.s;ctx.fillRect(c.x-16,shoreY,cv.width+32,waterY-shoreY);
+      ctx.fillStyle=S.b.dark;
+      for(let x=Math.floor(c.x/16)*16;x<c.x+cv.width+16;x+=16){
+        ctx.fillRect(x,shoreY+6+((x/16)%3)*4,6,3);
+      }
+    }
+    if(c.y+cv.height>waterY){
+      ctx.fillStyle=S.b.w;ctx.fillRect(c.x-16,waterY,cv.width+32,S.h-waterY+20);
+      ctx.fillStyle='rgba(255,255,255,.16)';
+      for(let x=Math.floor(c.x/24)*24;x<c.x+cv.width+24;x+=24){
+        const wy=waterY+14+Math.sin(S.t*3+x*.05)*4;
+        ctx.fillRect(x+Math.sin(S.t*2+x)*4,wy,12,2);
       }
     }
 
@@ -471,14 +511,14 @@ function loop(now){
 
     if(S.cbt){ctx.strokeStyle='rgba(255,77,109,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(S.cbt.r.x,S.cbt.r.y,85,0,6.28);ctx.stroke()}
 
-    // Minérios com multiply
+    // Minérios
     S.ores.forEach(o=>{
       if(o.got)return;
       const ox=o.t==='quartz'?0.05:o.t==='amethyst'?0.38:0.70;
       drawCrop(imgs.ore,[ox,0.12,0.26,0.36],o.x-22,o.y-26,44,44,'multiply','#4cc9f0');
     });
 
-    // Fauna nativa com multiply
+    // Fauna nativa
     S.fauna.forEach(a=>{
       drawCrop(imgs.anim,S.b.faunaCrop,a.x-22,a.y-26+bob,44,44,'multiply','#d96b38');
     });
@@ -506,11 +546,11 @@ function loop(now){
       drawCrop(imgs.elem,[S.pt.m.elem[0]*0.5,S.pt.m.elem[1]*0.5,0.5,0.5],S.pt.x-sc/2,S.pt.y-sc+bob,sc,sc,'source-over','#80ed99');
     }
 
-    // Personagem jogador com multiply
+    // Personagem jogador
     const charCrop=S.pl.dir===1?[0.12,0.40,0.18,0.18]:S.pl.dir===2?[0.70,0.40,0.18,0.18]:S.pl.dir===3?[0.41,0.14,0.18,0.18]:[0.41,0.40,0.18,0.18];
     drawCrop(imgs.char,charCrop,S.pl.x-22,S.pl.y-46+bob*0.5,44,52,'multiply','#f5c79f');
 
-    // Vegetação por bioma com multiply
+    // Vegetação por bioma
     S.flora.forEach(fl=>{
       if(fl.kind==='tree')drawCrop(imgs.veg,S.b.treeCrop,fl.x-34,fl.y-64,68,68,'multiply','#245721');
       else if(fl.kind==='bush')drawCrop(imgs.veg,S.b.bushCrop,fl.x-22,fl.y-30,44,34,'multiply','#3f8f3b');
