@@ -6,34 +6,34 @@
 <title>Brasimon: Elo Vital</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;font-family:'Courier New',monospace}
-html,body{background:#0c120d;color:#f7f3e6;width:100vw;height:100dvh;overflow:hidden;overscroll-behavior:none}
+html,body{background:#0b110c;color:#f7f3e6;width:100vw;height:100dvh;overflow:hidden;overscroll-behavior:none}
 .hidden{display:none!important}
-.overlay{position:fixed;inset:0;background:rgba(9,14,10,.96);display:flex;flex-direction:column;align-items:center;padding:10px;z-index:40;overflow-y:auto}
-.box{background:#18241a;border:3px solid #d49b35;border-radius:6px;padding:12px;max-width:780px;width:100%;box-shadow:0 4px 0 #0e130f}
-h1{color:#ffd166;font-size:1.35rem;text-align:center;text-shadow:2px 2px #0e130f}
-.sub{font-size:.76rem;color:#d2e3cb;text-align:center;margin:4px 0 8px}
+.overlay{position:fixed;inset:0;background:rgba(8,13,9,.96);display:flex;flex-direction:column;align-items:center;padding:10px;z-index:40;overflow-y:auto}
+.box{background:#18251a;border:3px solid #d49b35;border-radius:6px;padding:12px;max-width:800px;width:100%;box-shadow:0 4px 0 #0b100c}
+h1{color:#ffd166;font-size:1.35rem;text-align:center;text-shadow:2px 2px #0b100c}
+.sub{font-size:.75rem;color:#d2e3cb;text-align:center;margin:4px 0 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px;max-width:980px;width:100%}
-.card{background:#1a291d;border:2px solid #5c824a;border-radius:6px;padding:9px;cursor:pointer}
+.card{background:#1a291d;border:2px solid #5e854c;border-radius:6px;padding:9px;cursor:pointer}
 .card:active{transform:scale(.98);border-color:#ffd166}
 .card h3{color:#ffd166;font-size:.92rem;margin-bottom:3px}
 .card p{font-size:.7rem;color:#c7d8c2;line-height:1.32}
 .card small{display:block;margin-top:5px;color:#98e675;font-size:.68rem}
 #game{width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated}
-.btn16{background:#d49b35;color:#1c1305;border:2px solid #161005;box-shadow:inset 0 2px #ffe394,inset 0 -2px #966414;border-radius:4px;padding:5px 9px;font-size:.72rem;font-weight:bold;cursor:pointer}
+.btn16{background:#d49b35;color:#1c1305;border:2px solid #140e04;box-shadow:inset 0 2px #ffe599,inset 0 -2px #915f11;border-radius:4px;padding:5px 9px;font-size:.72rem;font-weight:bold;cursor:pointer}
 .btn16:active{transform:translateY(1px)}
-.btn-red{background:#c84b31;color:#fff;box-shadow:inset 0 2px #ff8b73,inset 0 -2px #782210}
-.btn-grn{background:#489167;color:#fff;box-shadow:inset 0 2px #84f09d,inset 0 -2px #245439}
+.btn-red{background:#c84b31;color:#fff;box-shadow:inset 0 2px #ff8e75,inset 0 -2px #731f0e}
+.btn-grn{background:#479166;color:#fff;box-shadow:inset 0 2px #86f29f,inset 0 -2px #215236}
 #hudTop{position:fixed;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:20;gap:6px}
-.panel{background:rgba(16,26,18,.92);border:2px solid #d49b35;border-radius:6px;padding:6px 8px;pointer-events:auto;font-size:.7rem}
+.panel{background:rgba(15,25,17,.92);border:2px solid #d49b35;border-radius:6px;padding:6px 8px;pointer-events:auto;font-size:.7rem;box-shadow:0 2px 0 #0b100c}
 .row{display:flex;align-items:center;gap:5px;margin-top:3px}
-.segbar{width:80px;height:9px;background:#232924;border:2px solid #101411;display:flex;padding:1px;gap:1px}
-.segfill{height:100%;transition:width .15s}
+.segbar{width:84px;height:10px;background:#222823;border:2px solid #0e130f;display:flex;padding:1px;gap:1px}
+.segfill{height:100%;transition:width .14s}
 #hudBot{position:fixed;bottom:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:20}
-.dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:3px;pointer-events:auto;opacity:.92}
-.dpad button{background:#1c2b1f;border:2px solid #d49b35;color:#ffd166;border-radius:5px;font-weight:bold}
+.dpad{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:3px;pointer-events:auto;opacity:.92}
+.dpad button{background:#1c2c1f;border:2px solid #d49b35;color:#ffd166;border-radius:5px;font-weight:bold;box-shadow:0 2px 0 #0e130f}
 .dock{display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:auto}
-.toast{background:rgba(12,18,13,.94);border:1px solid #d49b35;padding:4px 8px;border-radius:4px;font-size:.69rem;max-width:280px;text-align:right;color:#e8f5e2}
-.modal{background:#17231a;border:3px solid #d49b35;border-radius:8px;padding:12px;max-width:440px;width:100%;margin:auto}
+.toast{background:rgba(11,17,12,.94);border:2px solid #d49b35;padding:4px 8px;border-radius:4px;font-size:.69rem;max-width:290px;text-align:right;color:#e8f5e2}
+.modal{background:#17241a;border:3px solid #d49b35;border-radius:8px;padding:12px;max-width:440px;width:100%;margin:auto;box-shadow:0 4px 0 #0b100c}
 .modal h2{color:#ffd166;font-size:1rem;margin-bottom:6px}
 .modal p{font-size:.75rem;color:#d5e3d1;margin-bottom:8px;line-height:1.35}
 .acts{display:flex;flex-direction:column;gap:6px}
@@ -93,7 +93,7 @@ h1{color:#ffd166;font-size:1.35rem;text-align:center;text-shadow:2px 2px #0e130f
 <script>
 (()=>{
 const BIOMES={
-  mata:{id:'mata',name:'Mata Atlântica',desc:'Floresta úmida com bromélias, cipós e trilhas sombreadas.',g1:'#458235',g2:'#3c732e',p:'#9c7244',w:'#2b8a96',s:'#d9c084',tc:'#1f521e',th:'#58a63c',flora:'fern',fauna:['morf','cutia'],
+  mata:{id:'mata',name:'Mata Atlântica',desc:'Floresta úmida com bromélias, cipós e trilhas sombreadas.',g1:'#458235',g2:'#3c732e',p:'#9c7244',w:'#2b8a96',s:'#d9c084',tc:'#1c4d1b',th:'#5ba83e',flora:'fern',fauna:['morf','cutia'],
     mons:[
       {id:'cipo',name:'Guardião de Cipó',role:'Defesa',col:['#6b4c32','#3f8f3b','#ff7b39'],st:['Broto-Preguiça','Guardião de Cipó','Colosso Bromélia'],hp:38,atk:9,def:13,spd:6,sk:'Chicote Espiral',sc:'#80ed99'},
       {id:'orq',name:'Sapo-Orquídea',role:'Névoa',col:['#44a357','#d9a7ff','#fff'],st:['Girino-Pétala','Sapo-Orquídea','Oráculo Névoa'],hp:32,atk:11,def:9,spd:11,sk:'Raio Púrpura',sc:'#e0aaff'},
@@ -117,7 +117,7 @@ const BIOMES={
       {id:'ari',name:'Ariranha-Lodo',role:'Bioluz',col:['#3d4f43','#56cfe1','#a8f9ff'],st:['Lontra-Musgo','Ariranha-Lodo','Soberana Águas'],hp:34,atk:12,def:9,spd:12,sk:'Orbe Azul',sc:'#48cae4'},
       {id:'car',name:'Caramujo-Vitória',role:'Regen',col:['#548c65','#80ed99','#ffd6e0'],st:['Concha-Broto','Caramujo-Vitória','Ilha Viva'],hp:42,atk:8,def:14,spd:5,sk:'Maré Vital',sc:'#95f9c3'}
     ]},
-  amazonia:{id:'amazonia',name:'Amazônia',desc:'Floresta densa, rios imensos, tempestades e energia vital.',g1:'#316e32',g2:'#285c29',p:'#82603b',w:'#207985',s:'#c2a872',tc:'#1a4c20',th:'#428f3d',flora:'canopy',fauna:['arara','preguica'],
+  amazonia:{id:'amazonia',name:'Amazônia',desc:'Floresta densa, rios imensos, tempestades e energia vital.',g1:'#316e32',g2:'#285c29',p:'#82603b',w:'#207985',s:'#c2a872',tc:'#194a1e',th:'#43943e',flora:'canopy',fauna:['arara','preguica'],
     mons:[
       {id:'ave',name:'Ave-Raio',role:'Tempestade',col:['#388eff','#ffd166','#fff'],st:['Faísca-Arara','Ave-Raio','Tempestade Rei'],hp:31,atk:14,def:7,spd:14,sk:'Relâmpago',sc:'#ffd166'},
       {id:'bot',name:'Boto-Neblina',role:'Espiritual',col:['#b5e4e8','#ffb3c6','#fff'],st:['Vapor-Boto','Boto-Neblina','Espírito Rios'],hp:33,atk:12,def:9,spd:12,sk:'Pulso Astral',sc:'#ff8fab'},
@@ -125,14 +125,14 @@ const BIOMES={
     ]}
 };
 
-const SAVE_KEY='brasimon_v6';
+const SAVE_KEY='brasimon_v7';
 let save={guardians:[]};
 try{const r=localStorage.getItem(SAVE_KEY);if(r)save=JSON.parse(r)}catch(e){}
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
 
 const S={
-  b:null,w:1520,h:1120,
-  pl:{x:380,y:380,tx:null,ty:null,wf:0,inv:0,dir:1},
+  b:null,w:1560,h:1160,
+  pl:{x:380,y:380,tx:null,ty:null,wf:0,inv:0},
   pt:null,
   bag:{quartz:0,amethyst:0,ember:0,tonic:1},
   wild:[],fauna:[],rifts:[],ores:[],flora:[],
@@ -146,72 +146,112 @@ const resize=()=>{cv.width=innerWidth;cv.height=innerHeight;ctx.imageSmoothingEn
 addEventListener('resize',resize);resize();
 const toast=m=>document.getElementById('toast').textContent=m;
 
-// Sprites 24x24 detalhados em cache
+// Sprites 32x32 com contorno escuro, luz e sombra
 const cache=new Map();
-function spr(k,fn){
+function spr(k,sz,fn){
   if(cache.has(k))return cache.get(k);
-  const c=document.createElement('canvas');c.width=24;c.height=24;
+  const c=document.createElement('canvas');c.width=sz;c.height=sz;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;fn(g);cache.set(k,c);return c;
 }
 const px=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 
 function drawPlayer(g,step){
-  px(g,6,21,12,3,'rgba(0,0,0,.35)');
-  // Pernas animadas
-  const lOff=step?1:0;
-  px(g,8,16+lOff,3,5-lOff,'#2b4657');px(g,13,16-lOff,3,5+lOff,'#2b4657');
-  // Corpo e mochila
-  px(g,6,11,12,6,'#121713');px(g,7,12,10,5,'#e9e2d0');px(g,10,12,4,5,'#d4883b');
-  px(g,5,12,2,4,'#7c4d25');
-  // Cabeça, chapéu/bandana e olhos
-  px(g,7,3,10,8,'#121713');px(g,8,4,8,6,'#f5c8a0');
-  px(g,7,2,10,3,'#3d2413');px(g,7,5,10,2,'#c84b31');
-  px(g,9,7,2,2,'#111');px(g,13,7,2,2,'#111');
+  const b=step?1:0;
+  px(g,8,28,16,3,'rgba(0,0,0,.38)');
+  px(g,10,21+b,4,7-b,'#121714');px(g,11,21+b,2,6-b,'#2c4b5e');
+  px(g,18,21-b,4,7+b,'#121714');px(g,19,21-b,2,6+b,'#2c4b5e');
+  px(g,8,13+b,16,9,'#121714');px(g,9,14+b,14,7,'#ece5d3');px(g,14,14+b,4,7,'#d98b38');
+  px(g,6,14+b,2,6,'#121714');px(g,7,15+b,1,4,'#875327');
+  px(g,24,14+b,2,6,'#121714');px(g,25,15+b,1,4,'#f5c8a0');
+  px(g,9,4+b,14,10,'#121714');px(g,10,5+b,12,8,'#f7cca3');
+  px(g,9,3+b,14,3,'#3d2312');px(g,10,2+b,12,2,'#5e381d');
+  px(g,10,7+b,12,2,'#c84b31');
+  px(g,12,9+b,2,2,'#111');px(g,18,9+b,2,2,'#111');
+  px(g,13,9+b,1,1,'#fff');px(g,19,9+b,1,1,'#fff');
 }
 
 function drawMon(g,col,st,step){
   const [c1,c2,c3]=col,b=step?1:0;
-  px(g,5,21,14,3,'rgba(0,0,0,.35)');
-  px(g,5,10+b,14,10,'#111612');px(g,6,11+b,12,8,c1);
-  px(g,6,5+b,12,6,'#111612');px(g,7,6+b,10,4,c2);
-  px(g,10,3+b,4,2,c3);
-  px(g,14,7+b,2,2,'#fff');px(g,15,7+b,1,2,'#111');
-  if(st>=1){px(g,2,11+b,3,5,c2);px(g,19,11+b,3,5,c2)}
-  if(st>=2){px(g,9,1,6,2,'#ffd166');px(g,2,7,2,2,c3);px(g,20,7,2,2,c3)}
+  px(g,7,28,18,3,'rgba(0,0,0,.38)');
+  px(g,10,22+b,4,6-b,'#111612');px(g,11,22+b,2,5-b,c1);
+  px(g,18,22-b,4,6+b,'#111612');px(g,19,22-b,2,5+b,c1);
+  px(g,7,13+b,18,10,'#111612');px(g,8,14+b,16,8,c1);px(g,9,15+b,10,5,c2);
+  px(g,8,6+b,16,8,'#111612');px(g,9,7+b,14,6,c2);
+  px(g,13,4+b,6,3,'#111612');px(g,14,5+b,4,2,c3);
+  px(g,18,8+b,3,3,'#fff');px(g,19,9+b,2,2,'#111');
+  if(st>=1){px(g,3,14+b,4,7,'#111612');px(g,4,15+b,2,5,c2);px(g,25,14+b,4,7,'#111612');px(g,26,15+b,2,5,c2)}
+  if(st>=2){px(g,12,1+b,8,3,'#ffd166');px(g,2,8+b,3,3,c3);px(g,27,8+b,3,3,c3)}
 }
 
-// Espectro / Monstro do Vazio detalhado com cajado e chamas
+// Monstro do Vazio 40x40: espectro encapuzado com cajado, chamas e aura
 function drawVoidMon(g,lvl,step){
   const glow=lvl===1?'#4cc9f0':lvl===2?'#c77dff':'#ff4d6d',b=step?1:0;
-  px(g,5,21,14,3,'rgba(0,0,0,.45)');
-  px(g,7,10+b,10,11,'#120a1e');px(g,8,11+b,8,9,'#2e2240');
-  px(g,4,18+b,16,3,glow);
-  px(g,7,3+b,10,7,glow);px(g,9,5+b,6,4,'#0b0714');
-  px(g,10,6+b,1,2,'#fff');px(g,13,6+b,1,2,'#fff');
-  px(g,3,4+b,2,16,'#6e3b23');px(g,2,2+b,4,3,glow);
+  px(g,8,35,24,4,'rgba(0,0,0,.48)');
+  // Chamas sombrias na base
+  px(g,6,29+b,28,5,glow);px(g,9,27+b,6,3,'#fff');px(g,25,27+b,6,3,'#fff');
+  // Manto em camadas
+  px(g,12,15+b,16,16,'#0e0817');px(g,13,16+b,14,14,'#2b203d');px(g,15,17+b,6,12,'#3c2d54');
+  // Braços e mãos espectrais
+  px(g,9,17+b,4,8,'#1b1426');px(g,27,17+b,4,8,glow);
+  // Cabeça em chama + capuz sombrio
+  px(g,11,4+b,18,12,glow);px(g,13,2+b,14,3,'#140c21');
+  px(g,14,7+b,12,8,'#090510');
+  px(g,16,9+b,2,3,'#fff');px(g,22,9+b,2,3,'#fff');
+  // Cajado lunar com gema brilhante
+  px(g,6,6+b,2,25,'#6b3820');px(g,7,6+b,1,25,'#9c5635');
+  px(g,4,3+b,7,5,'#140c21');px(g,5,4+b,5,3,glow);
 }
 
-// Minerais coloridos no lugar das pedras
+// Minerais cristalinos no lugar das pedras
 function drawOre(g,type){
-  const pal=type==='quartz'?['#1a3847','#4cc9f0','#caf0f8']:type==='amethyst'?['#29104a','#9d4edd','#e0aaff']:['#47170a','#f77f00','#fcbf49'];
-  px(g,5,19,14,3,'rgba(0,0,0,.32)');
-  px(g,5,11,14,9,pal[0]);px(g,6,12,12,7,pal[1]);
-  px(g,8,6,4,7,pal[1]);px(g,12,8,4,5,pal[2]);px(g,9,7,2,4,pal[2]);
+  const pal=type==='quartz'?['#15303d','#4cc9f0','#caf0f8']:type==='amethyst'?['#240d42','#9d4edd','#e0aaff']:['#401408','#f77f00','#fcbf49'];
+  px(g,7,27,18,4,'rgba(0,0,0,.35)');
+  px(g,7,16,18,12,'#141815');px(g,8,17,16,10,pal[0]);px(g,9,18,12,7,pal[1]);
+  px(g,11,9,5,9,'#141815');px(g,12,10,3,7,pal[1]);px(g,13,11,1,4,pal[2]);
+  px(g,17,12,5,6,'#141815');px(g,18,13,3,4,pal[2]);
 }
 
-// Fauna nativa por bioma
+// Flora 32x32 por bioma
+function drawFlora(g,kind,big){
+  px(g,8,28,16,3,'rgba(0,0,0,.32)');
+  if(!big){
+    if(kind==='cactus'){
+      px(g,12,18,8,11,'#1b4332');px(g,13,19,6,9,'#40916c');px(g,14,20,2,5,'#74c69d');
+    }else{
+      px(g,8,20,16,9,'#163818');px(g,9,21,14,7,'#3f8c3a');px(g,11,18,4,4,'#ff7b54');px(g,18,19,3,3,'#ffd166');
+    }
+    return;
+  }
+  if(kind==='cactus'){
+    px(g,12,7,8,22,'#163829');px(g,13,8,6,20,'#40916c');px(g,14,9,2,17,'#74c69d');
+    px(g,7,14,5,9,'#163829');px(g,8,15,3,7,'#40916c');px(g,7,14,5,3,'#40916c');
+    px(g,20,16,5,8,'#163829');px(g,21,17,3,6,'#40916c');px(g,20,16,5,3,'#40916c');
+  }else{
+    px(g,13,17,6,12,'#29180c');px(g,14,17,4,12,'#694022');px(g,15,17,2,12,'#8c5832');
+    px(g,6,7,20,13,'#122b12');px(g,7,8,18,11,'#2d6e28');px(g,9,6,14,7,'#4ea843');px(g,10,7,8,4,'#76c95d');
+    if(kind==='canopy'){px(g,10,13,2,2,'#ff595e');px(g,20,12,2,2,'#ffca3a')}
+    if(kind==='twisted'){px(g,9,11,14,5,'#8ab13a');px(g,11,9,10,4,'#b5cf57')}
+  }
+}
+
+// Fauna nativa 32x32 por bioma
 function drawFauna(g,kind,step){
   const b=step?1:0;
-  px(g,6,20,12,2,'rgba(0,0,0,.28)');
+  px(g,8,28,16,3,'rgba(0,0,0,.3)');
   if(kind==='arara'||kind==='morf'||kind==='garca'){
-    const c=kind==='arara'?'#e63946':kind==='morf'?'#3a86ff':'#e8eef2';
-    px(g,9,11+b,6,7,c);px(g,11,7+b,4,4,c);px(g,15,8+b,2,2,'#ffd166');
-    if(kind==='arara')px(g,7,14+b,3,5,'#38b000');
+    const body=kind==='arara'?'#e63946':kind==='morf'?'#3a86ff':'#edf2f4';
+    const wing=kind==='arara'?'#38b000':kind==='morf'?'#00b4d8':'#8d99ae';
+    px(g,12,15+b,8,10,'#141815');px(g,13,16+b,6,8,body);
+    px(g,10,17+b,4,6,wing);px(g,13,10+b,7,6,body);
+    px(g,20,11+b,3,2,'#ffd166');px(g,17,12+b,2,2,'#111');
   }else if(kind==='peixe'){
-    px(g,6,13+b,11,5,'#48cae4');px(g,4,12+b,3,7,'#90e0ef');px(g,14,14+b,2,2,'#111');
+    px(g,9,17+b,13,7,'#123c4a');px(g,10,18+b,11,5,'#48cae4');
+    px(g,6,16+b,4,9,'#90e0ef');px(g,18,19+b,2,2,'#111');
   }else{
-    const c=kind==='calango'?'#c86d3b':kind==='lobo'?'#5c677d':kind==='ema'?'#8d6e63':'#a98467';
-    px(g,6,13+b,11,5,c);px(g,8,18,2,3,c);px(g,14,18,2,3,c);px(g,15,10+b,4,4,c);
+    const c=kind==='calango'?'#d96b38':kind==='lobo'?'#6c757d':kind==='ema'?'#8d6e63':'#a98467';
+    px(g,10,23+b,3,5-b,c);px(g,19,23-b,3,5+b,c);
+    px(g,9,16+b,14,8,'#141815');px(g,10,17+b,12,6,c);
+    px(g,20,12+b,6,6,c);px(g,23,13+b,2,2,'#111');
   }
 }
 
@@ -227,18 +267,18 @@ function renderBiomes(){
 
 function startBiome(id){
   const b=BIOMES[id];S.b=b;S.cbt=null;S.proj=[];S.fx=[];
-  S.pl={x:380,y:380,tx:null,ty:null,wf:0,inv:0,dir:1};S.camp={x:320,y:320};
-  S.flora=[];for(let i=0;i<36;i++){const x=90+Math.random()*(S.w-180),y=85+Math.random()*(S.h-320);if(Math.hypot(x-320,y-320)>110)S.flora.push({x,y,big:i%3!==0})}
+  S.pl={x:380,y:380,tx:null,ty:null,wf:0,inv:0};S.camp={x:320,y:320};
+  S.flora=[];for(let i=0;i<36;i++){const x=95+Math.random()*(S.w-190),y=90+Math.random()*(S.h-340);if(Math.hypot(x-320,y-320)>115)S.flora.push({x,y,big:i%3!==0})}
   const types=['quartz','amethyst','ember'];
-  S.ores=[];for(let i=0;i<16;i++)S.ores.push({x:120+Math.random()*(S.w-240),y:110+Math.random()*(S.h-350),t:types[i%3],got:false});
-  S.wild=b.mons.map((m,i)=>({m,x:540+i*295,y:270+(i%2)*230}));
+  S.ores=[];for(let i=0;i<16;i++)S.ores.push({x:120+Math.random()*(S.w-240),y:110+Math.random()*(S.h-360),t:types[i%3],got:false});
+  S.wild=b.mons.map((m,i)=>({m,x:540+i*300,y:270+(i%2)*230}));
   S.rifts=[
-    {id:1,x:700,y:470,lvl:1,ok:false,name:'Acólito do Vazio'},
-    {id:2,x:1060,y:350,lvl:2,ok:false,name:'Necromante Sombrio'},
-    {id:3,x:1260,y:590,lvl:3,ok:false,name:'Arauto do Abismo'}
+    {id:1,x:710,y:470,lvl:1,ok:false,name:'Acólito do Vazio'},
+    {id:2,x:1070,y:350,lvl:2,ok:false,name:'Necromante Sombrio'},
+    {id:3,x:1280,y:590,lvl:3,ok:false,name:'Arauto do Abismo'}
   ];
-  S.fauna=[];for(let i=0;i<14;i++){const k=b.fauna[i%2];S.fauna.push({k,x:120+Math.random()*(S.w-240),y:k==='peixe'?S.h-135:130+Math.random()*(S.h-350),vx:(Math.random()-.5)*34,vy:(Math.random()-.5)*22,ph:Math.random()*6})}
-  if(S.pt){S.pt.x=S.pl.x-30;S.pt.y=S.pl.y+8}
+  S.fauna=[];for(let i=0;i<14;i++){const k=b.fauna[i%2];S.fauna.push({k,x:120+Math.random()*(S.w-240),y:k==='peixe'?S.h-135:130+Math.random()*(S.h-360),vx:(Math.random()-.5)*34,vy:(Math.random()-.5)*22,ph:Math.random()*6})}
+  if(S.pt){S.pt.x=S.pl.x-32;S.pt.y=S.pl.y+8}
   document.getElementById('scrBiome').classList.add('hidden');
   document.getElementById('hudTop').classList.remove('hidden');
   document.getElementById('hudBot').classList.remove('hidden');
@@ -280,7 +320,7 @@ document.querySelectorAll('.dpad button').forEach(b=>{
 });
 cv.addEventListener('pointerdown',e=>{
   if(!S.b||!document.getElementById('scrModal').classList.contains('hidden'))return;
-  const c=cam();S.pl.tx=Math.max(40,Math.min(S.w-40,e.clientX+c.x));S.pl.ty=Math.max(40,Math.min(S.h-200,e.clientY+c.y));
+  const c=cam();S.pl.tx=Math.max(40,Math.min(S.w-40,e.clientX+c.x));S.pl.ty=Math.max(40,Math.min(S.h-205,e.clientY+c.y));
 });
 
 document.getElementById('btnFull').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen().catch(()=>{})};
@@ -340,7 +380,7 @@ function openRitual(w){
   `);
   document.getElementById('rYes').onclick=()=>{
     const m=w.m;
-    S.pt={m,st:0,hp:m.hp,mhp:m.hp,atk:m.atk,def:m.def,spd:m.spd,elo:25,en:100,x:S.pl.x-28,y:S.pl.y+8};
+    S.pt={m,st:0,hp:m.hp,mhp:m.hp,atk:m.atk,def:m.def,spd:m.spd,elo:25,en:100,x:S.pl.x-30,y:S.pl.y+8};
     S.wild=S.wild.filter(x=>x!==w);updHud();closeM();toast(`Elo Vital firmado com ${m.st[0]}!`);
   };
 }
@@ -355,14 +395,14 @@ function startCombat(r){
 document.getElementById('btnSkill').onclick=()=>{
   const c=S.cbt,p=S.pt;if(!c||!p)return;
   if(c.cd>0)return toast(`Recarregando (${c.cd.toFixed(1)}s)...`);
-  c.cd=2.6;
-  S.proj.push({x:p.x,y:p.y-10,tx:c.r.x,ty:c.r.y-10,col:p.m.sc,dmg:Math.round(p.atk*1.7),lbl:p.m.sk});
+  c.cd=2.4;
+  S.proj.push({x:p.x,y:p.y-12,tx:c.r.x,ty:c.r.y-14,col:p.m.sc,dmg:Math.round(p.atk*1.7),lbl:p.m.sk});
 };
 
 document.getElementById('btnHeal').onclick=()=>{
   const p=S.pt;if(!p||S.bag.tonic<=0)return toast('Sem Tônicos Vitais! Troque Quartzos no acampamento.');
   S.bag.tonic--;p.hp=Math.min(p.mhp,p.hp+15);S.pl.inv=1.0;
-  S.fx.push({x:p.x,y:p.y-12,r:6,mr:34,col:'#80ed99',l:.4,txt:'+15 HP'});
+  S.fx.push({x:p.x,y:p.y-14,r:8,mr:38,col:'#80ed99',l:.42,txt:'+15 HP'});
   updHud();
 };
 
@@ -398,12 +438,12 @@ function loop(now){
     if(S.keys.a||S.keys.arrowleft||S.dp==='l')vx--;
     if(S.keys.d||S.keys.arrowright||S.dp==='r')vx++;
     if(!vx&&!vy&&S.pl.tx!==null){const dx=S.pl.tx-S.pl.x,dy=S.pl.ty-S.pl.y,d=Math.hypot(dx,dy);if(d>6){vx=dx/d;vy=dy/d}else S.pl.tx=null}
-    if(vx||vy){const l=Math.hypot(vx,vy);S.pl.x=Math.max(36,Math.min(S.w-36,S.pl.x+(vx/l)*170*dt));S.pl.y=Math.max(40,Math.min(S.h-195,S.pl.y+(vy/l)*170*dt));S.pl.wf+=dt*9}
+    if(vx||vy){const l=Math.hypot(vx,vy);S.pl.x=Math.max(36,Math.min(S.w-36,S.pl.x+(vx/l)*175*dt));S.pl.y=Math.max(40,Math.min(S.h-200,S.pl.y+(vy/l)*175*dt));S.pl.wf+=dt*9}
 
     if(S.pt){
-      const gx=S.cbt?S.cbt.r.x-44:S.pl.x-28,gy=S.cbt?S.cbt.r.y+8:S.pl.y+8;
+      const gx=S.cbt?S.cbt.r.x-48:S.pl.x-30,gy=S.cbt?S.cbt.r.y+8:S.pl.y+8;
       const dx=gx-S.pt.x,dy=gy-S.pt.y,d=Math.hypot(dx,dy);
-      if(d>14){S.pt.x+=(dx/d)*160*dt;S.pt.y+=(dy/d)*160*dt}
+      if(d>14){S.pt.x+=(dx/d)*165*dt;S.pt.y+=(dy/d)*165*dt}
     }
 
     S.ores.forEach(o=>{
@@ -418,11 +458,11 @@ function loop(now){
       if(d<14){
         pr.hit=true;
         if(S.cbt){
-          S.cbt.ehp=Math.max(0,S.cbt.ehp-pr.dmg);S.cbt.sh=.2;
-          S.fx.push({x:pr.tx,y:pr.ty,r:8,mr:42,col:pr.col,l:.42,txt:`${pr.lbl} -${pr.dmg}`});
+          S.cbt.ehp=Math.max(0,S.cbt.ehp-pr.dmg);S.cbt.sh=.22;
+          S.fx.push({x:pr.tx,y:pr.ty,r:8,mr:46,col:pr.col,l:.45,txt:`${pr.lbl} -${pr.dmg}`});
           if(S.cbt.ehp<=0)winCombat(S.cbt.r);
         }
-      }else{pr.x+=(dx/d)*350*dt;pr.y+=(dy/d)*350*dt}
+      }else{pr.x+=(dx/d)*360*dt;pr.y+=(dy/d)*360*dt}
     });
     S.proj=S.proj.filter(p=>!p.hit);
 
@@ -434,14 +474,14 @@ function loop(now){
       if(c.at<=0){
         c.at=1.2;const dmg=Math.max(3,p.atk-c.r.lvl);
         c.ehp=Math.max(0,c.ehp-dmg);
-        S.fx.push({x:c.r.x,y:c.r.y-12,r:5,mr:24,col:'#ffd166',l:.25,txt:`-${dmg}`});
+        S.fx.push({x:c.r.x,y:c.r.y-14,r:6,mr:26,col:'#ffd166',l:.28,txt:`-${dmg}`});
         if(c.ehp<=0)winCombat(c.r);
       }
       if(S.cbt){
         c.et-=dt;
         if(c.et<=0){
           c.et=1.9;
-          S.fx.push({x:c.r.x,y:c.r.y,r:10,mr:85,col:'#c77dff',l:.42,txt:''});
+          S.fx.push({x:c.r.x,y:c.r.y,r:10,mr:85,col:'#c77dff',l:.45,txt:''});
           if(S.pl.inv<=0&&Math.hypot(S.pl.x-c.r.x,S.pl.y-c.r.y)<85){
             const d=Math.max(2,c.eatk-Math.floor(p.def*.4));p.hp=Math.max(0,p.hp-d);updHud();
             if(p.hp<=0)losePartner();
@@ -450,13 +490,13 @@ function loop(now){
       }
     }
 
-    S.fx.forEach(f=>{f.l-=dt;f.r=6+(f.mr-6)*(1-Math.max(0,f.l/.42))});
+    S.fx.forEach(f=>{f.l-=dt;f.r=6+(f.mr-6)*(1-Math.max(0,f.l/.45))});
     S.fx=S.fx.filter(f=>f.l>0);
 
     S.fauna.forEach(a=>{
       a.ph+=dt*5;a.x+=a.vx*dt;a.y+=a.vy*dt;
       if(a.x<60||a.x>S.w-60)a.vx*=-1;
-      if(a.k!=='peixe'&&(a.y<70||a.y>S.h-210))a.vy*=-1;
+      if(a.k!=='peixe'&&(a.y<70||a.y>S.h-215))a.vy*=-1;
     });
 
     let nr=null;
@@ -467,8 +507,7 @@ function loop(now){
     const cb=document.getElementById('btnCtx');
     if(nr&&!S.cbt){cb.textContent=nr.l;cb.classList.remove('hidden')}else cb.classList.add('hidden');
 
-    // RENDER
-    const c=cam(),sx=S.cbt&&S.cbt.sh>0?(Math.random()-.5)*7:0,step=Math.floor(S.t*6)%2===1;
+    const c=cam(),sx=S.cbt&&S.cbt.sh>0?(Math.random()-.5)*8:0,step=Math.floor(S.t*6)%2===1;
     ctx.save();ctx.translate(-c.x+sx,-c.y);
     const tl=48;
     for(let r=Math.floor(c.y/tl);r<=Math.ceil((c.y+cv.height)/tl);r++){
@@ -476,59 +515,51 @@ function loop(now){
         const x=col*tl,y=r*tl;
         ctx.fillStyle=y>=S.h-165?S.b.w:y>=S.h-198?S.b.s:(r+col)%2?S.b.g2:S.b.g1;
         ctx.fillRect(x,y,tl,tl);
-        if(y<S.h-198&&(r*7+col*13)%9===0){ctx.fillStyle=S.b.th;ctx.fillRect(x+14,y+22,3,6);ctx.fillRect(x+20,y+20,3,8)}
+        if(y<S.h-198&&(r*7+col*13)%7===0){ctx.fillStyle=S.b.th;ctx.fillRect(x+12,y+20,3,7);ctx.fillRect(x+18,y+18,3,9)}
       }
     }
-    // Fogueira
-    ctx.fillStyle='#5c3a21';ctx.fillRect(S.camp.x-10,S.camp.y+2,20,4);
-    ctx.fillStyle='#ff6b35';ctx.beginPath();ctx.arc(S.camp.x,S.camp.y-2,9+Math.sin(S.t*12)*2,0,6.28);ctx.fill();
-    ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(S.camp.x,S.camp.y-1,4,0,6.28);ctx.fill();
 
-    if(S.cbt){ctx.strokeStyle='rgba(255,77,109,.75)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(S.cbt.r.x,S.cbt.r.y,85,0,6.28);ctx.stroke()}
+    // Fogueira do acampamento
+    ctx.fillStyle='#5c3a21';ctx.fillRect(S.camp.x-12,S.camp.y+3,24,5);
+    ctx.fillStyle='#ff6b35';ctx.beginPath();ctx.arc(S.camp.x,S.camp.y-2,11+Math.sin(S.t*12)*2,0,6.28);ctx.fill();
+    ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(S.camp.x,S.camp.y-1,5,0,6.28);ctx.fill();
+
+    if(S.cbt){ctx.strokeStyle='rgba(255,77,109,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(S.cbt.r.x,S.cbt.r.y,85,0,6.28);ctx.stroke()}
 
     // Minerais
-    S.ores.forEach(o=>{if(!o.got)ctx.drawImage(spr('o_'+o.t,g=>drawOre(g,o.t)),o.x-22,o.y-24,44,44)});
+    S.ores.forEach(o=>{if(!o.got)ctx.drawImage(spr('o_'+o.t,32,g=>drawOre(g,o.t)),o.x-24,o.y-26,48,48)});
 
     // Fauna nativa
-    S.fauna.forEach(a=>ctx.drawImage(spr('f_'+a.k+'_'+(step?1:0),g=>drawFauna(g,a.k,step)),a.x-18,a.y-20,36,36));
+    S.fauna.forEach(a=>ctx.drawImage(spr('f_'+a.k+'_'+(step?1:0),32,g=>drawFauna(g,a.k,step)),a.x-22,a.y-24,44,44));
 
-    // Monstros do Vazio
+    // Monstros do Vazio (40x40)
     S.rifts.forEach(r=>{
       if(r.ok)return;
-      ctx.drawImage(spr('v_'+r.lvl+'_'+(step?1:0),g=>drawVoidMon(g,r.lvl,step)),r.x-28,r.y-46,56,56);
-      if(S.cbt&&S.cbt.r===r){ctx.fillStyle='#111';ctx.fillRect(r.x-26,r.y-54,52,6);ctx.fillStyle='#ff4d6d';ctx.fillRect(r.x-25,r.y-53,50*(S.cbt.ehp/S.cbt.emhp),4)}
+      ctx.drawImage(spr('v_'+r.lvl+'_'+(step?1:0),40,g=>drawVoidMon(g,r.lvl,step)),r.x-34,r.y-54,68,68);
+      if(S.cbt&&S.cbt.r===r){ctx.fillStyle='#111';ctx.fillRect(r.x-28,r.y-62,56,7);ctx.fillStyle='#ff4d6d';ctx.fillRect(r.x-27,r.y-61,54*(S.cbt.ehp/S.cbt.emhp),5)}
     });
 
-    // Brasimons selvagens e parceiro
-    S.wild.forEach(w=>ctx.drawImage(spr('m_'+w.m.id+'_0_'+(step?1:0),g=>drawMon(g,w.m.col,0,step)),w.x-24,w.y-40,48,48));
-    if(S.pt)ctx.drawImage(spr('m_'+S.pt.m.id+'_'+S.pt.st+'_'+(step?1:0),g=>drawMon(g,S.pt.m.col,S.pt.st,step)),S.pt.x-24,S.pt.y-40,48,48);
+    // Brasimons selvagens e parceiro (32x32)
+    S.wild.forEach(w=>ctx.drawImage(spr('m_'+w.m.id+'_0_'+(step?1:0),32,g=>drawMon(g,w.m.col,0,step)),w.x-28,w.y-46,56,56));
+    if(S.pt)ctx.drawImage(spr('m_'+S.pt.m.id+'_'+S.pt.st+'_'+(step?1:0),32,g=>drawMon(g,S.pt.m.col,S.pt.st,step)),S.pt.x-28,S.pt.y-46,56,56);
 
-    // Jogador
-    ctx.drawImage(spr('pl_'+(step?1:0),g=>drawPlayer(g,step)),S.pl.x-24,S.pl.y-40,48,48);
+    // Jogador (32x32)
+    ctx.drawImage(spr('pl_'+(step?1:0),32,g=>drawPlayer(g,step)),S.pl.x-28,S.pl.y-46,56,56);
 
-    // Flora por bioma
+    // Flora por bioma (32x32)
     S.flora.forEach(fl=>{
-      if(!fl.big){
-        ctx.fillStyle=S.b.tc;ctx.fillRect(fl.x-6,fl.y-8,12,8);ctx.fillStyle=S.b.th;ctx.fillRect(fl.x-4,fl.y-10,4,6);
-        return;
-      }
-      if(S.b.flora==='cactus'){
-        ctx.fillStyle='#2d6a4f';ctx.fillRect(fl.x-5,fl.y-28,10,28);ctx.fillRect(fl.x-10,fl.y-20,5,8);ctx.fillRect(fl.x+5,fl.y-22,5,8);
-      }else{
-        ctx.fillStyle='#59381e';ctx.fillRect(fl.x-6,fl.y-22,12,24);
-        ctx.fillStyle=S.b.tc;ctx.beginPath();ctx.arc(fl.x,fl.y-36,24,0,6.28);ctx.fill();
-        ctx.fillStyle=S.b.th;ctx.beginPath();ctx.arc(fl.x-6,fl.y-40,15,0,6.28);ctx.fill();
-      }
+      ctx.drawImage(spr('fl_'+S.b.flora+'_'+(fl.big?1:0),32,g=>drawFlora(g,S.b.flora,fl.big)),fl.x-24,fl.y-36,48,48);
     });
 
-    // Projéteis e efeitos
+    // Projéteis e efeitos de habilidade
     S.proj.forEach(pr=>{
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(pr.x,pr.y,4,0,6.28);ctx.fill();
-      ctx.strokeStyle=pr.col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(pr.x,pr.y,8,0,6.28);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(pr.x,pr.y,5,0,6.28);ctx.fill();
+      ctx.strokeStyle=pr.col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(pr.x,pr.y,10,0,6.28);ctx.stroke();
+      ctx.fillStyle=pr.col;ctx.beginPath();ctx.arc(pr.x-8,pr.y,4,0,6.28);ctx.fill();
     });
     S.fx.forEach(f=>{
       ctx.strokeStyle=f.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.28);ctx.stroke();
-      if(f.txt){ctx.font='bold 12px monospace';ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x-26,f.y-18)}
+      if(f.txt){ctx.font='bold 12px monospace';ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x-28,f.y-20)}
     });
     ctx.restore();
   }
