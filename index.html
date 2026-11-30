@@ -6,18 +6,18 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;font-family:'Courier New',monospace}
 html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:none;width:100vw;height:100dvh;display:flex;flex-direction:column}
-.overlay{position:fixed;inset:0;background:radial-gradient(circle,rgba(23,37,26,.96),rgba(8,12,9,.99));display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));z-index:50;overflow-y:auto}
+.overlay{position:fixed;inset:0;background:radial-gradient(circle at 50% 25%,rgba(26,43,29,.96),rgba(8,12,9,.99));display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));z-index:50;overflow-y:auto}
 .hidden{display:none!important}
-.title-box{text-align:center;max-width:820px;width:100%;margin-bottom:8px;border:2px solid #9ec974;background:rgba(20,31,22,.94);padding:9px 12px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.45)}
-.title-box h1{font-size:1.35rem;color:#c2f576;letter-spacing:2px;text-shadow:0 2px 0 #162618}
-.title-box p{font-size:.75rem;color:#d8e3d1;margin-top:4px}
+.title-box{text-align:center;max-width:820px;width:100%;margin-bottom:8px;border:2px solid #a2ce76;background:linear-gradient(180deg,rgba(24,37,26,.96),rgba(15,24,17,.96));padding:9px 12px;border-radius:9px;box-shadow:0 5px 18px rgba(0,0,0,.5)}
+.title-box h1{font-size:1.35rem;color:#c7f77c;letter-spacing:2px;text-shadow:0 2px 0 #152618}
+.title-box p{font-size:.75rem;color:#dce6d5;margin-top:4px}
 .char-picker{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:7px}
-.char-btn{display:flex;align-items:center;gap:8px;background:#17261a;border:2px solid #597d4f;color:#e8f2e1;border-radius:7px;padding:4px 10px;font-size:.74rem;font-weight:bold;cursor:pointer}
-.char-btn.active{border-color:#ffd166;background:#2d3b1e;color:#ffe9a3}
+.char-btn{display:flex;align-items:center;gap:8px;background:#17261a;border:2px solid #5a7e50;color:#e8f2e1;border-radius:7px;padding:4px 10px;font-size:.74rem;font-weight:bold;cursor:pointer;transition:border-color .15s,background .15s}
+.char-btn.active{border-color:#ffd166;background:#2f3e1e;color:#ffe9a3;box-shadow:0 0 0 1px rgba(255,209,102,.25)}
 .map-stage{display:flex;flex-direction:column;align-items:center;width:100%;max-width:820px;gap:8px}
-#mapCanvas{width:100%;max-width:540px;aspect-ratio:3/4;max-height:62dvh;border:2px solid #8eb868;border-radius:10px;background:#f3ead3;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
-.map-info{width:100%;max-width:540px;background:#18251b;border:2px solid #638756;border-radius:8px;padding:8px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.map-info h3{color:#ffd166;font-size:.9rem}.map-info .desc{font-size:.71rem;color:#ccd8c9;margin-top:2px}.map-info .species{font-size:.68rem;color:#a5e683;margin-top:3px}
+#mapCanvas{width:100%;max-width:540px;aspect-ratio:3/4;max-height:62dvh;border:3px solid #96c26c;border-radius:11px;background:#efe4c8;image-rendering:pixelated;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 0 0 2px #263b24}
+.map-info{width:100%;max-width:540px;background:linear-gradient(180deg,#1c2b1f,#142017);border:2px solid #6b915c;border-radius:9px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.map-info h3{color:#ffd166;font-size:.92rem;letter-spacing:.5px}.map-info .desc{font-size:.71rem;color:#d0dccd;margin-top:2px}.map-info .species{font-size:.68rem;color:#a8eb86;margin-top:3px;font-weight:bold}
 #gameCanvas{width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated}
 #hudTop,#hudBottom{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;justify-content:space-between;pointer-events:none;z-index:20}
 #hudTop{top:max(8px,env(safe-area-inset-top));align-items:flex-start;gap:8px;flex-wrap:wrap}
@@ -95,7 +95,7 @@ html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:n
     <div></div><button data-dir="down">▼</button><div></div>
   </div>
   <div class="action-dock">
-    <div class="toast-log" id="toastLog">Explore o bioma, refresque-se no rio e aproxime-se de uma Fenda do Vazio.</div>
+    <div class="toast-log" id="toastLog">Explore o bioma, refresque-se no rio e enfrente os personagens do Vazio.</div>
     <div class="combat-buttons">
       <button class="btn btn-gold hidden" id="btnSkill">⚡ Habilidade</button>
       <button class="btn hidden" id="btnPulse">🌿 Pulso de Cura</button>
@@ -209,7 +209,7 @@ Object.entries(ASSETS).forEach(([k,file])=>{
   im.src=encodeURI(file);
 });
 
-const SAVE_KEY='brasimon_v9_save';
+const SAVE_KEY='brasimon_v10_save';
 let saveState={guardians:[],charType:'male'};
 try{saveState={guardians:[],charType:'male',...(JSON.parse(localStorage.getItem(SAVE_KEY))||{})}}catch(e){}
 const persistSave=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveState))}catch(e){}};
@@ -233,22 +233,28 @@ function drawExplorer16x32(g,frame=0,dir=0,type=saveState.charType){
 }
 
 function drawBrazilMap(){
-  mctx.imageSmoothingEnabled=false;p(mctx,0,0,300,400,'#f3ead3');
-  if(customReady('mapa'))mctx.drawImage(CUSTOM.mapa,0,0,300,400);
-  else{
-    mctx.fillStyle='#263822';mctx.font='bold 14px "Courier New"';mctx.textAlign='center';mctx.fillText('BIOMAS DO BRASIL',150,24);
+  mctx.imageSmoothingEnabled=false;
+  p(mctx,0,0,300,400,'#efe4c8');
+  if(customReady('mapa')){
+    mctx.drawImage(CUSTOM.mapa,0,0,300,400);
+  }else{
+    mctx.fillStyle='#243821';mctx.font='bold 14px "Courier New"';mctx.textAlign='center';mctx.fillText('BIOMAS DO BRASIL',150,24);
     disc(mctx,102,115,58,'#438c39',34);disc(mctx,228,136,28,'#e3ba78',32);disc(mctx,162,175,36,'#f2b84b',28);disc(mctx,110,215,22,'#3498ad',20);disc(mctx,192,235,24,'#2d7533',44);
   }
   Object.values(BIOMES).forEach(b=>{
     const[mx,my,rx,ry]=b.mapPos,sel=b.id===selectedBiomeId,hov=b.id===hoverBiomeId;
     if(sel||hov){
-      mctx.strokeStyle=sel?'#ffd166':'#fff';mctx.lineWidth=2.5;
-      mctx.strokeRect(mx-rx*.75,my-ry*.75,rx*1.5,ry*1.5);
+      mctx.save();
+      mctx.fillStyle=sel?'rgba(255,209,102,.18)':'rgba(255,255,255,.14)';
+      mctx.beginPath();mctx.ellipse(mx,my,rx*.78,ry*.78,0,0,Math.PI*2);mctx.fill();
+      mctx.strokeStyle=sel?'#ffd166':'#fff7d6';mctx.lineWidth=sel?2.5:1.8;
+      mctx.strokeRect(mx-rx*.72,my-ry*.72,rx*1.44,ry*1.44);
+      mctx.restore();
     }
     if(!customReady('mapa')){
       mctx.font='bold 9px "Courier New"';mctx.textAlign='center';
       const w=mctx.measureText(b.name.toUpperCase()).width+8;
-      p(mctx,mx-w/2,my-6,w,11,sel?'#142113':'rgba(18,28,20,.8)');
+      p(mctx,mx-w/2,my-6,w,11,sel?'#142113':'rgba(18,28,20,.82)');
       mctx.fillStyle=sel?'#ffd166':'#f3f0e6';mctx.fillText(b.name.toUpperCase(),mx,my+2);
     }
   });
@@ -311,7 +317,7 @@ function enterBiome(id){
   bakeWorld();
   $('biomeScreen').classList.add('hidden');$('hudTop').classList.remove('hidden');$('hudBottom').classList.remove('hidden');
   resizeCanvas();updateHud();updateCombatButtons();
-  logToast(`Expedição em ${b.name}! Firme um Elo Vital com um Brasimon e purifique as Fendas do Vazio.`);
+  logToast(`Expedição em ${b.name}! Firme um Elo Vital com um Brasimon e enfrente o Vazio.`);
 }
 
 function updateHud(){
@@ -355,7 +361,7 @@ $('btnPulse').onclick=()=>{
   c.pulseCd=4.5;p.energy-=15;p.hp=Math.min(p.maxHp,p.hp+10);state.player.invuln=1;
   state.effects.push({x:p.x,y:p.y-12,r:8,maxR:38,color:'#7cf59b',life:.45,maxLife:.45,text:'Pulso +10 HP'});updateHud();
 };
-$('btnRetreat').onclick=()=>{if(state.combat){state.combat=null;updateCombatButtons();logToast('Você recuou da Fenda.')}};
+$('btnRetreat').onclick=()=>{if(state.combat){state.combat=null;updateCombatButtons();logToast('Você recuou do confronto com o Vazio.')}};
 
 const getCamera=()=>({x:Math.max(0,Math.min(Math.max(0,state.worldW-canvas.width),state.player.x-canvas.width/2)),y:Math.max(0,Math.min(Math.max(0,state.worldH-canvas.height),state.player.y-canvas.height/2))});
 const openModal=h=>{$('modalContent').innerHTML=h;$('modalOverlay').classList.remove('hidden')};
@@ -382,7 +388,7 @@ function triggerContextAction(){
 
 function startImmersionCombat(rift){
   const p=state.partner;
-  if(!p){openModal(`<h2>🌑 Fenda do Vazio</h2><p>Firme primeiro um <strong>Elo Vital</strong> com um Brasimon nativo.</p><div class="modal-actions"><button class="btn" id="mClose">Recuar</button></div>`);$('mClose').onclick=closeModal;return}
+  if(!p){openModal(`<h2>🌑 Personagem do Vazio</h2><p>Firme primeiro um <strong>Elo Vital</strong> com um Brasimon nativo antes de enfrentar <strong>${rift.foeName}</strong>.</p><div class="modal-actions"><button class="btn" id="mClose">Recuar</button></div>`);$('mClose').onclick=closeModal;return}
   const maxHp=26+rift.level*16;
   state.combat={rift,enemyHp:maxHp,enemyMaxHp:maxHp,enemyAtk:6+rift.level*3,enemyX:rift.x,enemyY:rift.y,skillCd:0,pulseCd:0,partnerAtkTimer:1.3,enemyAtkTimer:1.9,shake:0};
   updateCombatButtons();logToast(`Combate contra ${rift.foeName}!`);
@@ -395,7 +401,7 @@ function finishCombatVictory(rift){
     saveState.guardians.push({id:p.data.id,name:p.data.name,stageName:p.data.stages[2],biomeName:state.biome.name});persistSave();state.partner=null;updateHud();
     openModal(`<h2>✨ Guardião Consagrado!</h2><p><strong>${p.data.stages[2]}</strong> tornou-se Guardião de <strong>${state.biome.name}</strong>!</p><div class="modal-actions"><button class="btn btn-gold" id="mClose">Honrar Guardião</button></div>`);
   }else{
-    openModal(`<h2>🌿 Fenda Purificada!</h2><p><strong>${rift.foeName}</strong> dissipado! Elo: <strong>${p.bond}%</strong>.</p><div class="modal-actions"><button class="btn" id="mClose">Continuar</button></div>`);
+    openModal(`<h2>🌿 Vazio Purificado!</h2><p><strong>${rift.foeName}</strong> derrotado! Elo: <strong>${p.bond}%</strong>.</p><div class="modal-actions"><button class="btn" id="mClose">Continuar</button></div>`);
   }
   $('mClose').onclick=closeModal;
 }
@@ -512,11 +518,18 @@ function bakeWorld(){
   state.bake=c;
 }
 
-function drawRift(r,T){
-  const x=r.x|0,y=(r.y-16)|0,pu=1+Math.sin(T*4+r.id)*.12;
-  shadow(x,r.y+1,26);
-  disc(ctx,x,y,(16*pu)|0,'#12051f',(23*pu)|0);disc(ctx,x,y,(11*pu)|0,'#6e22bd',(16*pu)|0);disc(ctx,x,y,5,'#e3b8ff',(9*pu)|0);
-  for(let i=0;i<6;i++){const a=T*2.2+i*1.05;p(ctx,(x+Math.cos(a)*(12+pu*4))|0,(y+Math.sin(a)*14)|0,2,2,'#f0c9ff')}
+function drawVoidCharacter(r,T){
+  const x=r.x|0,y=r.y|0,bob=Math.sin(T*4.5+r.id)*2|0,st=Math.sin(T*6+r.id)*2|0;
+  shadow(x,y+1,20);
+  // Pernas e capa sombria do personagem do Vazio
+  p(ctx,x-5,y-9+st,3,9,'#1a092b');p(ctx,x+2,y-9-st,3,9,'#1a092b');
+  disc(ctx,x,y-14-bob,9,'#140621',11);
+  disc(ctx,x,y-14-bob,7,'#38115c',9);
+  // Cabeça e olhos brilhantes do Vazio
+  disc(ctx,x,y-25-bob,6,'#11041c',6);
+  p(ctx,x-3,y-26-bob,2,2,'#ff4dff');p(ctx,x+1,y-26-bob,2,2,'#ff4dff');
+  // Aura sutil ao redor do personagem
+  for(let i=0;i<5;i++){const a=T*2.5+i*1.25;p(ctx,(x+Math.cos(a)*11)|0,(y-15-bob+Math.sin(a)*9)|0,2,2,'#c77dff')}
 }
 
 function drawCustomEntity(id,stage,x,y,hop,dx,dy,wp=0){
@@ -569,8 +582,8 @@ function render(){
   }}));
 
   state.voidRifts.forEach(r=>!r.purified&&inView(r.x,r.y,cx,cy,40)&&dr.push({y:r.y,d:()=>{
-    drawRift(r,T);
-    if(state.combat&&state.combat.rift===r){const pc=Math.max(0,state.combat.enemyHp/state.combat.enemyMaxHp);p(ctx,(r.x-18)|0,r.y-50,36,5,'#140b1c');p(ctx,(r.x-17)|0,r.y-49,(34*pc)|0,3,'#ff4d6d')}
+    drawVoidCharacter(r,T);
+    if(state.combat&&state.combat.rift===r){const pc=Math.max(0,state.combat.enemyHp/state.combat.enemyMaxHp);p(ctx,(r.x-18)|0,r.y-44,36,5,'#140b1c');p(ctx,(r.x-17)|0,r.y-43,(34*pc)|0,3,'#ff4d6d')}
   }}));
 
   if(state.partner){
