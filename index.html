@@ -54,8 +54,8 @@ html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:n
     <h1>BRASIMON: ELO VITAL</h1>
     <p>Escolha seu personagem e <strong>toque no bioma do mapa</strong> para iniciar.</p>
     <div class="char-picker">
-      <button class="char-btn active" data-char="male"><canvas id="prevMale" width="20" height="36"></canvas><span>Explorador</span></button>
-      <button class="char-btn" data-char="female"><canvas id="prevFemale" width="20" height="36"></canvas><span>Exploradora</span></button>
+      <button class="char-btn active" data-char="male"><canvas id="prevMale" width="24" height="32"></canvas><span>Explorador</span></button>
+      <button class="char-btn" data-char="female"><canvas id="prevFemale" width="24" height="32"></canvas><span>Exploradora</span></button>
     </div>
     <div id="guardianSummary" style="margin-top:6px;font-size:.71rem;color:#ffd166"></div>
   </div>
@@ -114,8 +114,8 @@ const resizeCanvas=()=>{SCALE=Math.max(1.5,Math.min(3,Math.round(Math.min(innerW
 addEventListener('resize',resizeCanvas);resizeCanvas();
 const logToast=m=>$('toastLog').textContent=m;
 
-/* Imagens de cenário/personagens opcionais; Brasimons são 100% gerados no código */
-const ASSETS={mapa:'./Mapa.png',chars:'./Referência de personagens.png'};
+/* Imagem 3 (1000453017.jpg) usada para o personagem principal; Brasimons gerados no código */
+const ASSETS={mapa:'./Mapa.png',heroSheet:'./1000453017.jpg'};
 const CUSTOM={},spriteCache=new Map(),isolatedCache=new Map(),biomeBakeCache=new Map(),animalCache=new Map(),floraCache=new Map();
 
 const SPECIES={
@@ -127,7 +127,7 @@ const SPECIES={
 };
 
 const BIOMES={
-  amazonia:{id:'amazonia',name:'Amazônia',mapPos:[102,115,62,48],desc:'Selva úmida de samaúmas, samambaias, bromélias, ninhos nas copas e fauna viva.',ground:'#3d8539',groundAlt:'#2f6d2c',tuft:'#5cb34b',path:'#9c7447',pathBorder:'#6b4b2a',water:'#248896',waterHi:'#4fb8c7',sand:'#d4ba81',treeCrown:'#1f5e26',treeHighlight:'#54ab46',flora:['samambaia','folha_larga','bromelia','flor'],ambient:['capivara','onca','tucano','arara_comum','preguica_comum'],brasimons:[SPECIES.averaio,SPECIES.cipo]},
+  amazonia:{id:'amazonia',name:'Amazônia',mapPos:[102,115,62,48],desc:'Selva úmida de samaúmas, samambaias em camadas, bromélias, ninhos nas copas e fauna viva.',ground:'#3d8539',groundAlt:'#2f6d2c',tuft:'#5cb34b',path:'#9c7447',pathBorder:'#6b4b2a',water:'#248896',waterHi:'#4fb8c7',sand:'#d4ba81',treeCrown:'#1f5e26',treeHighlight:'#54ab46',flora:['samambaia','folha_larga','bromelia','flor'],ambient:['capivara','onca','tucano','arara_comum','preguica_comum'],brasimons:[SPECIES.averaio,SPECIES.cipo]},
   caatinga:{id:'caatinga',name:'Caatinga',mapPos:[228,136,42,42],desc:'Sertão árido com mandacaru, xique-xique e solo pedregoso.',ground:'#cca064',groundAlt:'#b88c52',tuft:'#949e58',path:'#e3c48d',pathBorder:'#a68452',water:'#46a2ab',waterHi:'#6ec4cc',sand:'#f0dca8',treeCrown:'#7d874d',treeHighlight:'#a7b366',flora:['mandacaru','xiquexique','galho_seco','arbusto_seco'],ambient:['calango','bode','asa_branca','tatu_comum','cutia'],brasimons:[SPECIES.sal,SPECIES.besouro]},
   cerrado:{id:'cerrado',name:'Cerrado',mapPos:[162,175,45,42],desc:'Savana dourada com capim seco e arbustos retorcidos.',ground:'#b5a343',groundAlt:'#9e8d36',tuft:'#ccb852',path:'#d48c52',pathBorder:'#965d30',water:'#3b929e',waterHi:'#60b8c4',sand:'#e8c582',treeCrown:'#6d8a37',treeHighlight:'#9ec253',flora:['capim_seco','arbusto_seco','flor','galho_seco'],ambient:['ema','lobo_comum','tamandua','seriema','tatu_comum'],brasimons:[SPECIES.besouro,SPECIES.sal]},
   pantanal:{id:'pantanal',name:'Pantanal',mapPos:[110,215,32,28],desc:'Áreas alagadas com aguapé, vitórias-régias e intensa vida no rio.',ground:'#4f8c56',groundAlt:'#407846',tuft:'#6eb064',path:'#b89f70',pathBorder:'#7d6844',water:'#2da2a8',waterHi:'#56c7cc',sand:'#e3d09b',treeCrown:'#337343',treeHighlight:'#5ead67',flora:['aguape','junco','folha_larga','flor'],ambient:['capivara','jacare_comum','tuiuiu','garca_fauna','lambari','arara_comum'],brasimons:[SPECIES.garca,SPECIES.cipo]},
@@ -155,14 +155,15 @@ function outlinePx(c,col){
   id.data.set(o);g.putImageData(id,0,0);
 }
 
-function cleanEdgeBg(img){
+/* Remove fundo branco/claro externo da planilha 1000453017.jpg preservando o personagem */
+function cleanWhiteSheet(img){
   const w=img.naturalWidth,h=img.naturalHeight,[c,g]=cv(w,h);
   g.imageSmoothingEnabled=false;g.drawImage(img,0,0);
   try{
     const id=g.getImageData(0,0,w,h),d=id.data,vis=new Uint8Array(w*h),q=[];
     const idx=(x,y)=>y*w+x;
-    const isBg=i=>{const a=d[i*4+3];if(a<18)return true;const r=d[i*4],gr=d[i*4+1],b=d[i*4+2];return(r>244&&gr>244&&b>244)||(r>225&&b>225&&gr<115)||(Math.abs(r-gr)<10&&Math.abs(gr-b)<10&&r>215)};
-    const push=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const pIdx=idx(x,y);if(vis[pIdx])return;vis[pIdx]=1;if(isBg(pIdx)){d[pIdx*4+3]=0;q.push(x,y)}};
+    const isWhite=i=>{const r=d[i*4],gr=d[i*4+1],b=d[i*4+2];return r>236&&gr>236&&b>236};
+    const push=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const pIdx=idx(x,y);if(vis[pIdx])return;vis[pIdx]=1;if(isWhite(pIdx)){d[pIdx*4+3]=0;q.push(x,y)}};
     for(let x=0;x<w;x++){push(x,0);push(x,h-1)}for(let y=0;y<h;y++){push(0,y);push(w-1,y)}
     for(let head=0;head<q.length;head+=2){const x=q[head],y=q[head+1];push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1)}
     g.putImageData(id,0,0);
@@ -170,23 +171,47 @@ function cleanEdgeBg(img){
   return c;
 }
 
-function isolateComponent(key,col,row,cols,rows){
-  const ck=`${key}_${col}_${row}_${cols}_${rows}`;if(isolatedCache.has(ck))return isolatedCache.get(ck);if(!customReady(key))return null;
-  const sh=CUSTOM[key],cw=Math.floor(sh.width/cols),ch=Math.floor(sh.height/rows),x0=col*cw,y0=row*ch;
-  const[sc,sg]=cv(cw,ch);sg.imageSmoothingEnabled=false;sg.drawImage(sh,x0,y0,cw,ch,0,0,cw,ch);
+/* Extrai quadro (col, row) de grade 4x4 da imagem 3 */
+function getHeroSheetFrame(col,row,altVariant=false){
+  const ck=`hero3_${col}_${row}_${altVariant?1:0}`;
+  if(isolatedCache.has(ck))return isolatedCache.get(ck);
+  if(!customReady('heroSheet'))return null;
+  const sh=CUSTOM.heroSheet,cw=sh.width/4,ch=sh.height/4;
+  const x0=Math.round(col*cw),y0=Math.round(row*ch),w0=Math.round(cw),h0=Math.round(ch);
+  const[sc,sg]=cv(w0,h0);sg.imageSmoothingEnabled=false;sg.drawImage(sh,x0,y0,w0,h0,0,0,w0,h0);
   try{
-    const id=sg.getImageData(0,0,cw,ch),d=id.data;let minX=cw,minY=ch,maxX=-1,maxY=-1;
-    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)if(d[(y*cw+x)*4+3]>40){if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y}
+    const id=sg.getImageData(0,0,w0,h0),d=id.data;
+    // Limpa eventuais ilhas brancas internas pequenas dentro da célula
+    for(let i=0;i<w0*h0;i++){if(d[i*4]>242&&d[i*4+1]>242&&d[i*4+2]>242)d[i*4+3]=0}
+    sg.putImageData(id,0,0);
+    let minX=w0,minY=h0,maxX=-1,maxY=-1;
+    for(let y=0;y<h0;y++)for(let x=0;x<w0;x++)if(d[(y*w0+x)*4+3]>30){if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y}
     if(maxX<=minX||maxY<=minY){isolatedCache.set(ck,null);return null}
-    const pad=2,bw=maxX-minX+1+pad*2,bh=maxY-minY+1+pad*2,[out,og]=cv(bw,bh);
-    og.imageSmoothingEnabled=false;og.drawImage(sc,minX,minY,maxX-minX+1,maxY-minY+1,pad,pad,maxX-minX+1,maxY-minY+1);
+    const bw=maxX-minX+1,bh=maxY-minY+1,targetH=28,ratio=targetH/bh,dw=Math.max(1,Math.round(bw*ratio)),dh=targetH;
+    const[out,og]=cv(dw,dh);og.imageSmoothingEnabled=true;og.imageSmoothingQuality='high';
+    og.drawImage(sc,minX,minY,bw,bh,0,0,dw,dh);
+    if(altVariant){
+      const oid=og.getImageData(0,0,dw,dh),od=oid.data;
+      for(let i=0;i<dw*dh;i++){
+        if(od[i*4+3]>30){
+          const r=od[i*4],gr=od[i*4+1],b=od[i*4+2];
+          // Leve variação de roupa/lenço para o botão "Exploradora" sem alterar o sprite base
+          if(gr>r+12&&b<r+10){od[i*4]=Math.min(255,r+55);od[i*4+1]=Math.max(0,gr-15);od[i*4+2]=Math.min(255,b+40)}
+        }
+      }
+      og.putImageData(oid,0,0);
+    }
     isolatedCache.set(ck,out);return out;
-  }catch(e){isolatedCache.set(ck,sc);return sc}
+  }catch(e){isolatedCache.set(ck,null);return null}
 }
 
 Object.entries(ASSETS).forEach(([k,file])=>{
   const im=new Image();
-  im.onload=()=>{CUSTOM[k]=k==='mapa'?im:cleanEdgeBg(im);if(k==='mapa')drawBrazilMap();if(k==='chars')renderCharPreviews()};
+  im.onload=()=>{
+    CUSTOM[k]=k==='mapa'?im:cleanWhiteSheet(im);
+    if(k==='mapa')drawBrazilMap();
+    if(k==='heroSheet')renderCharPreviews();
+  };
   im.src=encodeURI(file);
 });
 
@@ -197,7 +222,6 @@ const persistSave=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveStat
 
 const state={biome:null,worldW:1650,worldH:1220,player:{x:420,y:420,targetX:null,targetY:null,walkFrame:0,invuln:0,face:1,dx:0,dy:1,inspectTimer:0},partner:null,wildBrasimons:[],ambientAnimals:[],nests:[],voidRifts:[],fruits:[],trees:[],stumps:[],torches:[],flowers:[],rocks:[],riverFlora:[],motes:[],camp:{x:350,y:350},keys:{},dpadDir:null,activeNearby:null,combat:null,effects:[],time:0,riverCooldown:0};
 
-/* Fauna amazônica + espécies gerais; aves têm canFly:true para voar e usar ninhos */
 const AN={
   capivara:{t:'quad',bw:8,bh:5,c:['#5e3b1f','#9a6a3a','#c28d55'],hd:4,leg:3,ear:1,snout:3},
   onca:{t:'quad',bw:9,bh:4,c:['#6b3b0e','#e0a43a','#f6d27a'],hd:4,leg:3,ear:1,snout:2,tail:7,spots:1},
@@ -223,7 +247,6 @@ const AN={
   morpho:{t:'fly',c:['#0a2a6a','#2f8bff','#bfe3ff']}
 };
 
-/* f: 0 = sentado/repousando, 1/2 = andando, 3 = voando */
 function getAnimalSprite(kind,f){
   const key=kind+f;if(animalCache.has(key))return animalCache.get(key);
   const s=AN[kind]||AN.cutia,[c,g]=cv(40,34),gy=28,cx=19,[d,m,l]=s.c;g.imageSmoothingEnabled=false;
@@ -262,27 +285,21 @@ function getAnimalSprite(kind,f){
   outlinePx(c,'#1a1008');animalCache.set(key,c);return c;
 }
 
-/* Brasimons 100% desenvolvidos no código (sem PNG externo), com 3 estágios e movimento fluido */
 function drawProceduralBrasimon(g,id,stage,wp=0,moving=true,dirX=1){
   const sp=SPECIES[id]||SPECIES.cipo,[cDk,cBd,cHi,cAc]=sp.colors,sc=stage*2;
   const st=moving?Math.sin(wp)*2:0,hop=moving?Math.abs(Math.sin(wp))*2.4:0,br=!moving?(Math.sin(wp*.7)>.6?1:0):0;
   const gy=34-hop+br,cx=20;
   disc(g,cx,36,8+sc,'rgba(8,18,10,.28)',2);
-
   if(id==='cipo'){
-    // Guardião de Cipó: preguiça robusta com bromélia-tanque e cipós nas costas
     p(g,cx-6-sc,gy-7+(st|0),3,7,cDk);p(g,cx+3+sc,gy-7-(st|0),3,7,cDk);
     p(g,cx-6-sc,gy-1+(st|0),3,1,'#23170d');p(g,cx+3+sc,gy-1-(st|0),3,1,'#23170d');
     disc(g,cx,gy-12-sc,8+sc,cBd,7+sc);disc(g,cx-1,gy-14-sc,5+sc,cHi,4+sc);
-    // Bromélia-tanque nas costas + cipó pendente
     for(let a=-2.5;a<=-.6;a+=.45)for(let t=2;t<7+stage;t++)p(g,cx+Math.cos(a)*t,gy-18-sc+Math.sin(a)*t*.9,2,2,t>4?cAc:'#3ea848');
     disc(g,cx,gy-18-sc,3+stage,'#ff7b39',2);
     for(let k=0;k<4+stage;k++)p(g,cx-8-sc,gy-13-sc+k*2,1,2,k%2?cAc:'#2d8a39');
-    // Cabeça e olhos
     disc(g,cx+5+sc,gy-13-sc,4+stage,cHi,4+stage);
     p(g,cx+7+sc,gy-14-sc,2,2,'#14110f');p(g,cx+8+sc,gy-14-sc,1,1,'#fff');
   }else if(id==='garca'){
-    // Garça-Junco: pernas longas, corpo elegante, pescoço curvo e bico em lança
     const lh=7+stage;
     p(g,cx-3,gy-lh+(st|0),1,lh,'#d9a23b');p(g,cx+2,gy-lh-(st|0),1,lh,'#d9a23b');
     disc(g,cx-1,gy-lh-4-sc,6+sc,cDk,4+sc);disc(g,cx-1,gy-lh-5-sc,5+sc,cBd,3+sc);
@@ -292,18 +309,15 @@ function drawProceduralBrasimon(g,id,stage,wp=0,moving=true,dirX=1){
     disc(g,nx,ny,3,cHi,3);p(g,nx+2,ny,5+stage,2,'#f2b838');
     p(g,nx+1,ny-1,1,1,'#14110f');if(stage>=1)p(g,nx-1,ny-3,1,2,cAc);
   }else if(id==='sal'){
-    // Espectro de Sal: silhueta ágil de lobo-guará com cristais translúcidos
     const lh=5+stage;
     [[cx-6-sc,1],[cx-3-sc,-1],[cx+3+sc,-1],[cx+6+sc,1]].forEach(([x,s])=>p(g,x,gy-lh+(st*s|0),2,lh,cDk));
     p(g,cx-10-sc,gy-lh-5-sc,4,2,cHi);p(g,cx-11-sc,gy-lh-7-sc,2,3,cHi);
     disc(g,cx,gy-lh-4-sc,7+sc,cBd,4+sc);disc(g,cx,gy-lh-5-sc,5+sc,cHi,2+sc);
-    // Cristais de sal no dorso
     p(g,cx-2,gy-lh-9-sc,2,4,cHi);p(g,cx+2,gy-lh-10-sc,2,5,cHi);
     const hx=cx+7+sc,hy=gy-lh-7-sc;
     disc(g,hx,hy,3+stage,cBd,3+stage);p(g,hx-1,hy-4,2,3,cDk);p(g,hx+2,hy-4,2,3,cDk);
     p(g,hx+2,hy,3,2,cDk);p(g,hx+1,hy-1,1,1,'#fff');
   }else if(id==='besouro'){
-    // Besouro de Aço: carapaça blindada com chifre e detalhes metálicos
     [[cx-6-sc,1],[cx,1],[cx+6+sc,-1]].forEach(([x,s])=>p(g,x,gy-4+(st*s|0),2,4,'#2b2118'));
     disc(g,cx-1,gy-9-sc,8+sc,cDk,6+sc);disc(g,cx-1,gy-10-sc,7+sc,cBd,5+sc);
     p(g,cx-1,gy-15-sc,1,10+sc,cAc);p(g,cx-5-sc,gy-10-sc,8+sc,1,cAc);
@@ -311,7 +325,6 @@ function drawProceduralBrasimon(g,id,stage,wp=0,moving=true,dirX=1){
     p(g,cx+8+sc,gy-11-sc,2,4+stage,cAc);p(g,cx+9+sc,gy-13-sc,3+stage,1,cAc);
     p(g,cx+7+sc,gy-9-sc,1,1,'#ff4757');
   }else{
-    // Ave-Raio: arara elétrica com crista, cauda longa e faíscas
     const flap=moving?Math.sin(wp*1.5)*2:0;
     p(g,cx-2,gy-4+(st|0),1,4,'#c99a4a');p(g,cx+2,gy-4-(st|0),1,4,'#c99a4a');
     for(let k=0;k<6+stage*2;k++)p(g,cx-6-sc-k,gy-6-sc+k,2,2,k%2?cAc:cBd);
@@ -445,21 +458,33 @@ function makeTreeV(b,o,seed){
   return{trunk:tc,canopy:cc,W,H,base,cy,rad:rad+8};
 }
 
+/* Flora amazônica detalhada em camadas */
 const FLORA={
   samambaia:(g,i)=>{
-    const rays=[-2.85,-2.35,-1.85,-1.35,-.85,-.35];
-    rays.forEach((a,idx)=>{
-      const l=10+((idx+i)%3)*2;
-      for(let t=0;t<l;t++){
-        const k=t/l,x=13+Math.cos(a)*t,y=22+Math.sin(a)*t*.95+k*k*4;
-        p(g,x,y,2,2,k>.65?'#72cc54':'#2b8244');
-        if(t>2&&t<l-1){p(g,x,y-2,1,1,'#49a84c');p(g,x,y+2,1,1,'#1e5c31')}
-      }
+    disc(g,13,22,6,'#184724',2);
+    const low=[-2.95,-2.55,-.55,-.15],high=[-2.35,-1.9,-1.45,-1.0];
+    low.forEach((a,idx)=>{
+      const l=9+((idx+i)%2)*2;
+      for(let t=0;t<l;t++){const k=t/l,x=13+Math.cos(a)*t,y=22+Math.sin(a)*t*.85+k*k*4;p(g,x,y,2,2,k>.6?'#4ea846':'#236b38');if(t>2&&t<l-1)p(g,x,y-1,1,1,'#388c42')}
     });
-    disc(g,13,21,2,'#59381c',2);
+    high.forEach((a,idx)=>{
+      const l=11+((idx+i)%3)*2;
+      for(let t=0;t<l;t++){const k=t/l,x=13+Math.cos(a)*t,y=22+Math.sin(a)*t*.98+k*k*3.5;p(g,x,y,2,2,k>.62?'#8be063':'#389948');if(t>2&&t<l-1){p(g,x,y-2,1,1,'#62c454');p(g,x,y+2,1,1,'#1e5c31')}}
+    });
+    disc(g,13,21,2,'#694322',2);
   },
-  folha_larga:g=>{[[-6,6],[6,6],[-3,12],[4,13]].forEach(([dx,dy],k)=>{disc(g,12+dx,22-dy,5,'#1e5a2b',3);disc(g,12+dx,22-dy,4,k%2?'#2f8f50':'#3fa95e',2);p(g,12+dx-3,22-dy,6,1,'#9be08a')});p(g,12,17,1,6,'#1e5a2b')},
-  bromelia:g=>{for(let a=-2.6;a<=-.5;a+=.3)for(let t=3;t<10;t++)p(g,12+Math.cos(a)*t,19+Math.sin(a)*t*1.1,2,2,t>6?'#58b24e':'#2f8f50');disc(g,12,19,3,'#e8483a',2);p(g,11,18,2,1,'#ffd166')},
+  folha_larga:g=>{
+    [[-6,6],[6,6],[-3,12],[4,13]].forEach(([dx,dy],k)=>{
+      disc(g,12+dx,22-dy,5,'#194d25',3);disc(g,12+dx,22-dy,4,k%2?'#2f8f50':'#3fa95e',2);
+      p(g,12+dx-3,22-dy,6,1,'#a8e897');p(g,12+dx,22-dy-2,1,4,'#78cc68');
+    });
+    p(g,12,17,1,6,'#1e5a2b');
+  },
+  bromelia:g=>{
+    disc(g,12,21,5,'#1b4722',2);
+    for(let a=-2.7;a<=-.4;a+=.28)for(let t=2;t<10;t++)p(g,12+Math.cos(a)*t,19+Math.sin(a)*t*1.1,2,2,t>6?'#66c454':'#2f8f50');
+    disc(g,12,19,3,'#e8483a',2);p(g,11,18,2,1,'#ffd166');p(g,12,17,1,1,'#fff3a1');
+  },
   mandacaru:g=>{p(g,10,8,4,14,'#4f8a45');p(g,10,8,1,14,'#8fc66a');p(g,13,8,1,14,'#27502c');p(g,6,13,4,3,'#4f8a45');p(g,6,9,3,5,'#4f8a45')},
   xiquexique:g=>{[[8,20],[14,19],[11,16],[16,22]].forEach(([x,y])=>{disc(g,x,y,4,'#2d6a52',3);disc(g,x-1,y-1,3,'#5aa57e',2);p(g,x-2,y-2,1,1,'#e8e0b0');p(g,x+2,y-1,1,1,'#e8e0b0')})},
   galho_seco:g=>{for(let t=0;t<10;t++){p(g,12+t*.6,22-t*1.4,1,1,'#5a4128');if(t>4)p(g,12-(t-4)*.9,22-t*1.4,1,1,'#5a4128')}},
@@ -507,13 +532,17 @@ function bakeWorld(){
   biomeBakeCache.set(b.id,c);state.bake=c;
 }
 
-function drawExplorer16x32(g,frame=0,dir=0,type=saveState.charType){
-  const o='#241916',hair=type==='female'?'#452318':'#2e2623',skin='#de9e73',shirt='#7fa16e',shorts='#3c3a42',boots='#6e523e',st=frame===1?1:(frame===2?-1:0);
-  p(g,4,30,8,1,'rgba(0,0,0,.28)');p(g,4,4,8,6,o);p(g,5,4,6,5,hair);
-  if(type==='female'){p(g,3,9,2,5,o);p(g,4,9,1,4,hair);p(g,11,9,2,5,o);p(g,11,9,1,4,hair)}
-  p(g,4,8,8,6,o);p(g,5,8,6,6,skin);if(dir!==1){p(g,6,10,1,2,o);p(g,9,10,1,2,o)}
-  p(g,3,14,10,6,o);p(g,5,14,6,6,shirt);p(g,4,20,8,5,o);p(g,5,20,6,4,shorts);
-  p(g,5,25+st,2,4,skin);p(g,5,28+st,2,2,boots);p(g,9,25-st,2,4,skin);p(g,9,28-st,2,2,boots);
+/* Mapeia direção + frame para a grade 4x4 da imagem 3 (1000453017.jpg) */
+function getHeroFrameFromSheet(dx,dy,walkFrame,moving){
+  const alt=saveState.charType==='female';
+  let row=0;
+  if(Math.abs(dy)>=Math.abs(dx)){
+    row=dy<0?1:0; // linha 1 = costas/cima, linha 0 = frente/baixo
+  }else{
+    row=dx<0?2:3; // linha 2 = perfil esquerdo, linha 3 = perfil direito
+  }
+  const col=moving?(Math.floor(walkFrame)%4):0;
+  return getHeroSheetFrame(col,row,alt)||getHeroSheetFrame(0,0,alt);
 }
 
 function drawBrazilMap(){
@@ -534,7 +563,14 @@ mapCanvas.addEventListener('pointermove',e=>{const h=hitTestMap(e.clientX,e.clie
 mapCanvas.addEventListener('pointerdown',e=>{const h=hitTestMap(e.clientX,e.clientY);if(h){selectBiomePreview(h);enterBiome(h)}});
 $('btnStartSelected').onclick=()=>enterBiome(selectedBiomeId);
 
-function renderCharPreviews(){['male','female'].forEach((type,idx)=>{const c=$(type==='male'?'prevMale':'prevFemale'),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,c.width,c.height);const iso=isolateComponent('chars',idx,0,4,2);if(iso)g.drawImage(iso,2,2,16,32);else{const[sc,sg]=cv(16,32);sg.imageSmoothingEnabled=false;drawExplorer16x32(sg,0,0,type);g.drawImage(sc,2,2,16,32)}})}
+function renderCharPreviews(){
+  ['male','female'].forEach((type,idx)=>{
+    const c=$(type==='male'?'prevMale':'prevFemale'),g=c.getContext('2d');
+    g.imageSmoothingEnabled=false;g.clearRect(0,0,c.width,c.height);
+    const sp=getHeroSheetFrame(0,0,idx===1);
+    if(sp)g.drawImage(sp,((c.width-sp.width)/2)|0,((c.height-sp.height)/2)|0);
+  });
+}
 function renderBiomeSelection(){document.querySelectorAll('.char-btn').forEach(btn=>{btn.classList.toggle('active',btn.dataset.char===saveState.charType);btn.onclick=()=>{saveState.charType=btn.dataset.char;persistSave();renderBiomeSelection()}});renderCharPreviews();$('guardianSummary').textContent=saveState.guardians.length?`🌿 Guardiões consagrados: ${saveState.guardians.length}`:'Toque em um bioma do mapa para iniciar sua jornada!';selectBiomePreview(selectedBiomeId)}
 
 function enterBiome(id){
@@ -545,7 +581,7 @@ function enterBiome(id){
   state.trees=spawn(TREE_COUNT[id]||38,i=>{const x=110+Math.random()*(W-220),y=95+Math.random()*(H-395);return Math.hypot(x-350,y-350)<135?null:{x,y,giant:i%5===0}});
   state.nests=state.trees.filter((_,i)=>i%6===0).slice(0,6).map((t,idx)=>({id:idx,x:t.x+(idx%2?8:-8),y:t.y-28,hasEgg:idx%2===0}));
   state.stumps=spawn(id==='caatinga'?22:12,()=>({x:150+Math.random()*(W-300),y:130+Math.random()*(H-420)}));
-  state.flowers=spawn(id==='amazonia'?62:46,i=>({x:90+Math.random()*(W-180),y:90+Math.random()*(H-365),kind:b.flora[i%b.flora.length],idx:i%6,color:['#ff6b8b','#ffd166','#c77dff'][i%3]}));
+  state.flowers=spawn(id==='amazonia'?76:46,i=>({x:90+Math.random()*(W-180),y:90+Math.random()*(H-365),kind:b.flora[i%b.flora.length],idx:i%6,color:['#ff6b8b','#ffd166','#c77dff'][i%3]}));
   state.riverFlora=spawn(id==='pantanal'?36:16,i=>({x:110+Math.random()*(W-220),y:H-178+Math.random()*130,kind:id==='pantanal'?['aguape','junco','vitoria_regia'][i%3]:(i%2?'vitoria_regia':'junco'),phase:Math.random()*6.28}));
   state.rocks=spawn(id==='caatinga'?30:18,i=>({x:110+Math.random()*(W-220),y:110+Math.random()*(H-375),idx:i%6}));
   state.fruits=spawn(10,()=>({x:160+Math.random()*(W-320),y:140+Math.random()*(H-440),collected:false}));
@@ -562,7 +598,7 @@ function enterBiome(id){
   bakeWorld();
   $('biomeScreen').classList.add('hidden');$('hudTop').classList.remove('hidden');$('hudBottom').classList.remove('hidden');
   resizeCanvas();updateHud();updateCombatButtons();
-  logToast(`Expedição em ${b.name}! Brasimons procedurais, ninhos e aves em voo ativos.`);
+  logToast(`Expedição em ${b.name}! Personagem da imagem 3, flora em camadas e aves em voo.`);
 }
 
 function updateHud(){
@@ -654,7 +690,7 @@ function update(dt){
   let vy=(state.keys['s']||state.keys['arrowdown']||state.dpadDir==='down'?1:0)-(state.keys['w']||state.keys['arrowup']||state.dpadDir==='up'?1:0);
   if(!vx&&!vy&&state.player.targetX!==null){const dx=state.player.targetX-state.player.x,dy=state.player.targetY-state.player.y,d=Math.hypot(dx,dy);if(d>6){vx=dx/d;vy=dy/d}else state.player.targetX=state.player.targetY=null}
   const spd=state.player.y>state.worldH-182?115:165;
-  if(vx||vy){const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l;state.player.x=Math.max(36,Math.min(state.worldW-36,state.player.x+nx*spd*dt));state.player.y=Math.max(40,Math.min(state.worldH-65,state.player.y+ny*spd*dt));state.player.walkFrame+=dt*8;state.player.dx=nx;state.player.dy=ny}
+  if(vx||vy){const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l;state.player.x=Math.max(36,Math.min(state.worldW-36,state.player.x+nx*spd*dt));state.player.y=Math.max(40,Math.min(state.worldH-65,state.player.y+ny*spd*dt));state.player.walkFrame+=dt*8;state.player.dx=nx;state.player.dy=ny;state.player.moving=true}else{state.player.moving=false}
   state.wildBrasimons.forEach(w=>{const dx=state.player.x-w.x,dy=state.player.y-w.y,dist=Math.hypot(dx,dy);w.moving=dist<130;if(w.moving){w.dx=dx;w.dy=dy;w.walkFrame+=dt*6.5}else w.walkFrame+=dt*2.2});
   if(state.partner){const p=state.partner,gx=state.combat?state.combat.enemyX-42:state.player.x-32,gy=state.combat?state.combat.enemyY+12:state.player.y+12,dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy),md=state.combat?8:22;if(d>md){const s=Math.min(d-md,175*dt);p.x+=(dx/d)*s;p.y+=(dy/d)*s;p.dx=dx/d;p.dy=dy/d;p.moving=true;p.walkFrame+=dt*10}else{p.moving=false;p.walkFrame+=dt*2.2}}
   if(state.combat&&state.partner){
@@ -689,10 +725,14 @@ function drawBrasimonEntity(id,stage,x,y,dx,dy,wp,moving){
   ctx.drawImage(sp,((x-sp.width/2)|0),((y-sp.height+3)|0));
 }
 
-function drawCharacter(x,y,bob,fr,dx,dy){
-  const dir=Math.abs(dy)>Math.abs(dx)*1.25?(dy<0?1:0):(dx<0?2:3);shadow(x|0,y+1,16);
-  const sp=getPixelSprite(`exp_${saveState.charType}_${dir}_${fr}`,32,g=>drawExplorer16x32(g,fr,dir,saveState.charType));
-  ctx.drawImage(sp,(x-8)|0,(y-30-bob)|0);
+function drawCharacter(x,y,bob,walkFrame,moving,dx,dy){
+  shadow(x|0,y+1,16);
+  const sp=getHeroFrameFromSheet(dx,dy,walkFrame,moving);
+  if(sp){
+    ctx.drawImage(sp,((x-sp.width/2)|0),((y-sp.height+2-bob)|0));
+  }else{
+    disc(ctx,x|0,(y-10-bob)|0,6,'#7fa16e',9);
+  }
 }
 
 function flame(x,y,T,s){
@@ -738,7 +778,7 @@ function render(){
     dr.push({y:pt.y,d:()=>drawBrasimonEntity(pt.data.id,pt.stage,pt.x,pt.y,pt.dx||1,pt.dy||0,pt.walkFrame||0,pt.moving)});
   }
 
-  dr.push({y:pl.y,d:()=>{const mv=pl.walkFrame!==pl._lw;pl._lw=pl.walkFrame;drawCharacter(pl.x,pl.y,mv?Math.abs(Math.sin(pl.walkFrame))*2|0:0,mv?((Math.floor(pl.walkFrame)%2)+1):0,pl.dx,pl.dy)}});
+  dr.push({y:pl.y,d:()=>drawCharacter(pl.x,pl.y,pl.moving?(Math.abs(Math.sin(pl.walkFrame))*1.5|0):0,pl.walkFrame,pl.moving,pl.dx,pl.dy)});
   dr.sort((a,c)=>a.y-c.y).forEach(o=>o.d());
 
   state.trees.forEach(t=>{if(t._s&&inView(t.x,t.y,cx,cy,70))ctx.drawImage(t._s.canopy,(t.x-t._s.W/2)|0,(t.y+2-t._s.base)|0)});
