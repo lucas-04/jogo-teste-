@@ -95,7 +95,7 @@ html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:n
     <div></div><button data-dir="down">▼</button><div></div>
   </div>
   <div class="action-dock">
-    <div class="toast-log" id="toastLog">Explore os biomas, observe a flora rica e enfrente o Vazio.</div>
+    <div class="toast-log" id="toastLog">Explore cada bioma 16-bit, observe o terreno único e enfrente o Vazio.</div>
     <div class="combat-buttons">
       <button class="btn btn-gold hidden" id="btnSkill">⚡ Habilidade</button>
       <button class="btn hidden" id="btnPulse">🌿 Pulso de Cura</button>
@@ -115,7 +115,6 @@ const resizeCanvas=()=>{SCALE=Math.max(2,Math.min(3,Math.round(Math.min(innerWid
 addEventListener('resize',resizeCanvas);resizeCanvas();
 const logToast=m=>$('toastLog').textContent=m;
 
-const ASSETS={mapa:'./Mapa.png'};
 const CUSTOM={},spriteCache=new Map(),biomeBakeCache=new Map(),animalCache=new Map(),floraCache=new Map();
 
 const SPECIES={
@@ -126,20 +125,19 @@ const SPECIES={
   averaio:{id:'averaio',name:'Ave-Raio',role:'Ataque / Tempestade',colors:['#1b4ca3','#388eff','#ffd166','#ffffff'],stages:['Faísca-Arara','Ave-Raio','Tempestade Soberana'],desc:'Ave elétrica de penas azuis, douradas e cauda longa.',baseStats:{hp:31,atk:14,def:7,spd:14},skill:'Descarga Amazônica',skillColor:'#70d6ff'}
 };
 
-/* Cada bioma tem solo, manchas, trilha, margem, areia, rio, copa e flora distintos */
 const BIOMES={
-  amazonia:{id:'amazonia',name:'Amazônia',mapPos:[102,115,62,48],desc:'Selva úmida com samambaias em camadas, bromélias, helicônias, trevos, toras com musgo e fauna viva.',ground:'#3f9a30',groundAlt:'#2f7d27',tuft:'#6cc04a',path:'#a5672f',pathBorder:'#7c4a22',water:'#2a8fa0',waterHi:'#53c4d4',sand:'#d4ba81',treeCrown:'#1f5e26',treeHighlight:'#54ab46',soilStyle:'humid',flora:['samambaia','trevo','bromelia','heliconia','folha_larga','cogumelo_selva','flor'],ambient:['capivara','onca','tucano','arara_comum','preguica_comum'],brasimons:[SPECIES.averaio,SPECIES.cipo]},
-  caatinga:{id:'caatinga',name:'Caatinga',mapPos:[228,136,42,42],desc:'Sertão árido com mandacaru, xique-xique, pedras quentes e solo ressecado.',ground:'#c9a05f',groundAlt:'#b38a50',tuft:'#949e58',path:'#a8693a',pathBorder:'#7c4a22',water:'#46a2ab',waterHi:'#6ec4cc',sand:'#f0dca8',treeCrown:'#7d874d',treeHighlight:'#a7b366',soilStyle:'arid',flora:['mandacaru','xiquexique','arbusto_seco','capim_seco'],ambient:['calango','bode','asa_branca','tatu_comum','cutia'],brasimons:[SPECIES.sal,SPECIES.besouro]},
-  cerrado:{id:'cerrado',name:'Cerrado',mapPos:[162,175,45,42],desc:'Savana dourada com capim seco, trevos e arbustos retorcidos.',ground:'#b5a343',groundAlt:'#9e8d36',tuft:'#ccb852',path:'#b9743a',pathBorder:'#8a5528',water:'#3b929e',waterHi:'#60b8c4',sand:'#e8c582',treeCrown:'#6d8a37',treeHighlight:'#9ec253',soilStyle:'savanna',flora:['capim_seco','arbusto_seco','flor','trevo'],ambient:['ema','lobo_comum','tamandua','seriema','tatu_comum'],brasimons:[SPECIES.besouro,SPECIES.sal]},
-  pantanal:{id:'pantanal',name:'Pantanal',mapPos:[110,215,32,28],desc:'Áreas alagadas com aguapé, vitórias-régias, juncos e intensa vida no rio.',ground:'#4f8c56',groundAlt:'#407846',tuft:'#6eb064',path:'#a07a44',pathBorder:'#7d6844',water:'#2da2a8',waterHi:'#56c7cc',sand:'#e3d09b',treeCrown:'#337343',treeHighlight:'#5ead67',soilStyle:'wetland',flora:['aguape','junco','folha_larga','flor'],ambient:['capivara','jacare_comum','tuiuiu','garca_fauna','lambari','arara_comum'],brasimons:[SPECIES.garca,SPECIES.cipo]},
-  mata:{id:'mata',name:'Mata Atlântica',mapPos:[192,235,44,58],desc:'Floresta úmida com samambaias, bromélias, folhas largas e rio cristalino.',ground:'#53963e',groundAlt:'#448032',tuft:'#72bd4d',path:'#a5703a',pathBorder:'#7a5530',water:'#39a2b3',waterHi:'#62c6d6',sand:'#e6cd8e',treeCrown:'#2f7029',treeHighlight:'#64b543',soilStyle:'humid',flora:['samambaia','bromelia','folha_larga','trevo','flor'],ambient:['mico','tucano','cutia','morpho','capivara','preguica_comum'],brasimons:[SPECIES.cipo,SPECIES.garca]},
-  pampa:{id:'pampa',name:'Pampa',mapPos:[125,268,30,22],desc:'Campos ondulados de gramíneas, flores campestres e céu aberto no sul.',ground:'#7f9a4a',groundAlt:'#6d8a3f',tuft:'#a3b95a',path:'#b99a5a',pathBorder:'#8d7a4a',water:'#3a9bb0',waterHi:'#66c3d4',sand:'#e0cf9a',treeCrown:'#4d7a34',treeHighlight:'#82b04e',soilStyle:'steppe',flora:['capim_pampa','flor_pampa','capim_pampa','trevo'],ambient:['ovelha','cavalo','quero_quero','ema','tatu_comum'],brasimons:[SPECIES.sal,SPECIES.averaio]}
+  amazonia:{id:'amazonia',name:'Amazônia',mapPos:[102,115,62,48],desc:'Mata fechada com samambaias em camadas, bromélias, helicônias, raízes e cogumelos.',ground:'#3f9a30',groundAlt:'#2f7d27',tuft:'#6cc04a',path:'#9c612b',pathBorder:'#6e421b',water:'#2a8fa0',waterHi:'#5cd2e3',sand:'#d4ba81',treeCrown:'#1f5e26',treeHighlight:'#5ec24c',soilStyle:'humid',flora:['samambaia','bromelia','heliconia','cogumelo_selva','folha_larga'],ambient:['capivara','onca','tucano','arara_comum','preguica_comum'],brasimons:[SPECIES.averaio,SPECIES.cipo]},
+  caatinga:{id:'caatinga',name:'Caatinga',mapPos:[228,136,42,42],desc:'Sertão pedregoso e rachado com lajedos quentes, mandacaru, xique-xique e coroa-de-frade.',ground:'#cca360',groundAlt:'#b08344',tuft:'#989f54',path:'#a86434',pathBorder:'#73401c',water:'#46a2ab',waterHi:'#73ccd4',sand:'#f2dfb0',treeCrown:'#7e894c',treeHighlight:'#b2bf6b',soilStyle:'arid',flora:['mandacaru','xiquexique','coroa_frade','gravata_seco'],ambient:['calango','bode','asa_branca','tatu_comum','cutia'],brasimons:[SPECIES.sal,SPECIES.besouro]},
+  cerrado:{id:'cerrado',name:'Cerrado',mapPos:[162,175,45,42],desc:'Savana de terra roxa com cupinzeiros, capim-dourado, lobeira e arbustos retorcidos.',ground:'#b8a342',groundAlt:'#9c8832',tuft:'#d4be54',path:'#b56332',pathBorder:'#7d401d',water:'#3b929e',waterHi:'#67c2cf',sand:'#e8c582',treeCrown:'#6d8a37',treeHighlight:'#a6cc56',soilStyle:'savanna',flora:['capim_dourado','lobeira','arbusto_seco','capim_dourado'],ambient:['ema','lobo_comum','tamandua','seriema','tatu_comum'],brasimons:[SPECIES.besouro,SPECIES.sal]},
+  pantanal:{id:'pantanal',name:'Pantanal',mapPos:[110,215,32,28],desc:'Planície alagada com poças espelhadas, aguapé, vitória-régia, junco e taboa.',ground:'#4f8c56',groundAlt:'#3f7545',tuft:'#72b868',path:'#a07a44',pathBorder:'#755830',water:'#2da2a8',waterHi:'#5fd4d9',sand:'#e3d09b',treeCrown:'#337343',treeHighlight:'#66ba70',soilStyle:'wetland',flora:['aguape','vitoria_regia','junco','taboa'],ambient:['capivara','jacare_comum','tuiuiu','garca_fauna','lambari','arara_comum'],brasimons:[SPECIES.garca,SPECIES.cipo]},
+  mata:{id:'mata',name:'Mata Atlântica',mapPos:[192,235,44,58],desc:'Floresta úmida com pedras musgosas, avenca, orquídea-da-mata, taioba e trevo-verde.',ground:'#53963e',groundAlt:'#427d30',tuft:'#76c450',path:'#a5703a',pathBorder:'#754d26',water:'#39a2b3',waterHi:'#68cee0',sand:'#e6cd8e',treeCrown:'#2f7029',treeHighlight:'#6bc248',soilStyle:'atlantic',flora:['avenca','orquidea_mata','taioba','trevo_verde'],ambient:['mico','tucano','cutia','morpho','capivara','preguica_comum'],brasimons:[SPECIES.cipo,SPECIES.garca]},
+  pampa:{id:'pampa',name:'Pampa',mapPos:[125,268,30,22],desc:'Campos ondulados em faixas de sol com cercas de estância, margaridas e cardos.',ground:'#7f9a4a',groundAlt:'#6b863c',tuft:'#a9bf5e',path:'#b99a5a',pathBorder:'#886e3e',water:'#3a9bb0',waterHi:'#6ecbe0',sand:'#e0cf9a',treeCrown:'#4d7a34',treeHighlight:'#8ab852',soilStyle:'steppe',flora:['touceira_pampa','margarida_campo','cardo_sul','touceira_pampa'],ambient:['ovelha','cavalo','quero_quero','ema','tatu_comum'],brasimons:[SPECIES.sal,SPECIES.averaio]}
 };
 
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const p=(g,x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const disc=(g,cx,cy,rx,col,ry=rx)=>{g.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2||1,1)}};
-const shadow=(x,y,w)=>{ctx.fillStyle='rgba(9,20,12,.3)';ctx.fillRect((x-w/2+2)|0,y-1,w-4,1);ctx.fillRect((x-w/2)|0,y,w,2);ctx.fillRect((x-w/2+2)|0,y+2,w-4,1)};
+const shadow=(x,y,w)=>{ctx.fillStyle='rgba(8,18,10,.32)';ctx.fillRect((x-w/2+2)|0,y-1,w-4,1);ctx.fillRect((x-w/2)|0,y,w,2);ctx.fillRect((x-w/2+2)|0,y+2,w-4,1)};
 const customReady=id=>!!(CUSTOM[id]&&CUSTOM[id].width>0);
 const spawn=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).filter(Boolean);
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -159,24 +157,24 @@ function outlinePx(c,col){
 
 const im=new Image();im.onload=()=>{CUSTOM.mapa=im;drawBrazilMap()};im.src='./Mapa.png';
 
-const SAVE_KEY='brasimon_v13_save';
+const SAVE_KEY='brasimon_v15_save';
 let saveState={guardians:[],charType:'male'};
 try{saveState={guardians:[],charType:'male',...(JSON.parse(localStorage.getItem(SAVE_KEY))||{})}}catch(e){}
 const persistSave=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveState))}catch(e){}};
 
 const state={biome:null,worldW:1650,worldH:1220,player:{x:420,y:420,targetX:null,targetY:null,walkFrame:0,invuln:0,dx:0,dy:1,inspectTimer:0},partner:null,wildBrasimons:[],ambientAnimals:[],voidRifts:[],fruits:[],trees:[],obs:[],pebbles:[],flowers:[],riverFlora:[],motes:[],camp:{x:350,y:350},keys:{},dpadDir:null,activeNearby:null,combat:null,effects:[],time:0,riverCooldown:0,respawnT:0};
 const waterTop=x=>state.worldH-185+Math.sin(x*.012)*14+Math.sin(x*.045+1)*5;
-const BANK={capivara:1,garca_fauna:1};
+const BANK={capivara:1,garca_fauna:1,tuiuiu:1};
 
-/* ---------- Personagem com mochila e direções ---------- */
+/* ---------- Personagem 16-bit ---------- */
 function heroSprite(dir,step,fem){
   const key=`h${dir}${step}${fem?1:0}`;if(spriteCache.has(key))return spriteCache.get(key);
-  const[c,g]=cv(24,32),cx=12,hair='#5a3418',hh='#7e4d28',skin='#f0b98a',sh=fem?'#b8325a':'#2fa05a',shD=fem?'#842044':'#1d7a40',pant='#3b3a5c',boot='#3a2214',pk='#b06c2c',pkD='#7a4618',bob=step%2?-1:0,a=step===1?-1:0,b=step===3?-1:0;
+  const[c,g]=cv(24,32),cx=12,hair='#5a3418',hh='#8b572d',skin='#f2be90',sh=fem?'#c43760':'#32ab60',shD=fem?'#892246':'#1d7a40',shH=fem?'#e8648a':'#6cd68c',pant='#3b3a5c',boot='#3a2214',pk='#b8702e',pkD='#7a4618',bob=step%2?-1:0,a=step===1?-1:0,b=step===3?-1:0;
   p(g,cx-4,22,3,5+a,pant);p(g,cx+1,22,3,5+b,pant);p(g,cx-4,27+a,3,2,boot);p(g,cx+1,27+b,3,2,boot);
-  p(g,cx-5,14+bob,10,8,sh);p(g,cx-5,14+bob,2,8,shD);
+  p(g,cx-5,14+bob,10,8,sh);p(g,cx-5,14+bob,2,8,shD);p(g,cx-2,14+bob,5,2,shH);
   p(g,cx-7,15+bob,2,6,sh);p(g,cx+5,15+bob,2,6,sh);p(g,cx-7,21+bob,2,2,skin);p(g,cx+5,21+bob,2,2,skin);
   if(dir==='up'){p(g,cx-4,14+bob,8,9,pk);p(g,cx-4,14+bob,8,2,pkD);p(g,cx-1,16+bob,2,5,pkD);disc(g,cx,10+bob,6,hair,6);disc(g,cx-1,7+bob,3,hh,2);if(fem)p(g,cx-6,13+bob,2,6,hair)}
-  else if(dir==='down'){disc(g,cx,10+bob,5,skin,5);disc(g,cx,6+bob,6,hair,4);p(g,cx-4,8+bob,8,2,hair);p(g,cx-3,11+bob,1,2,'#1c120c');p(g,cx+2,11+bob,1,2,'#1c120c');p(g,cx-2,5+bob,3,1,hh);if(fem){p(g,cx-6,9+bob,2,8,hair);p(g,cx+4,9+bob,2,8,hair)}}
+  else if(dir==='down'){disc(g,cx,10+bob,5,skin,5);p(g,cx-2,7+bob,3,1,'#ffd8b8');disc(g,cx,6+bob,6,hair,4);p(g,cx-4,8+bob,8,2,hair);p(g,cx-3,11+bob,1,2,'#1c120c');p(g,cx+2,11+bob,1,2,'#1c120c');p(g,cx-2,5+bob,3,1,hh);if(fem){p(g,cx-6,9+bob,2,8,hair);p(g,cx+4,9+bob,2,8,hair)}}
   else{p(g,cx-7,14+bob,4,8,pk);p(g,cx-7,14+bob,4,2,pkD);disc(g,cx+1,10+bob,5,skin,5);disc(g,cx-1,7+bob,6,hair,4);p(g,cx-6,8+bob,4,6+(fem?4:0),hair);p(g,cx+3,11+bob,1,2,'#1c120c')}
   outlinePx(c,'#1a0e08');
   if(dir==='left'){const[fc,fg]=cv(24,32);fg.translate(24,0);fg.scale(-1,1);fg.drawImage(c,0,0);spriteCache.set(key,fc);return fc}
@@ -327,17 +325,17 @@ function treeSprite(b,t){
 }
 function makeTree(b,o,seed){
   const rad=o.rad||0,len=o.len||0,th=o.th,tw=o.tw,W=2*Math.max(rad+10,len+10,26),H=th+Math.max(rad+14,len+8,30)+8,R=rng(seed),cx=W>>1,base=H-6,cy=base-th;
-  const[tc,tg]=cv(W,H),[cc,cg]=cv(W,H),dk=shade(b.treeCrown,-.45),sh=shade(b.treeCrown,-.2),bark=['#4a2c18','#7a4e2a','#a87a48'];
+  const[tc,tg]=cv(W,H),[cc,cg]=cv(W,H),dk=shade(b.treeCrown,-.46),sh=shade(b.treeCrown,-.2),bark=['#472a16','#7a4e2a','#ab7d4a'];
   if(o.crown==='cactus'){
-    p(tg,cx-tw/2,cy,tw,th,'#4f8a45');p(tg,cx-tw/2,cy,2,th,'#8fc66a');p(tg,cx+tw/2-2,cy,2,th,'#27502c');
-    [[-1,.55],[1,.4]].forEach(([s,y])=>{const x0=cx+s*tw/2,yy=base-th*y;p(tg,s<0?x0-12:x0,yy,12,4,'#4f8a45');p(tg,s<0?x0-12:x0+8,yy-16,4,20,'#4f8a45')});
+    p(tg,cx-tw/2,cy,tw,th,'#4c8a43');p(tg,cx-tw/2,cy,2,th,'#95cc6e');p(tg,cx+tw/2-2,cy,2,th,'#254d2a');
+    [[-1,.55],[1,.4]].forEach(([s,y])=>{const x0=cx+s*tw/2,yy=base-th*y;p(tg,s<0?x0-12:x0,yy,12,4,'#4c8a43');p(tg,s<0?x0-12:x0+8,yy-16,4,20,'#4c8a43')});
     outlinePx(tc,'#14210f');return{trunk:tc,canopy:cc,W,H,base,cy,rad:10};
   }
   for(let y=0;y<th;y++){const w=tw+(y>th-12?(y-(th-12))>>1:0),x=cx+Math.round((o.lean||0)*(1-y/th));p(tg,x-w/2,cy+y,w,1,bark[1]);p(tg,x-w/2,cy+y,2,1,bark[2]);p(tg,x+w/2-2,cy+y,2,1,bark[0]);if(hash(y,seed)>.7)p(tg,x-w/2+3,cy+y,2,1,bark[0])}
   outlinePx(tc,'#1a1008');
   const ax=cx+(o.lean||0);
   if(o.crown==='palm'){
-    const nf=o.nf||7,fd=shade(b.treeCrown,-.5),A=Array.from({length:nf},(_,i)=>-3+i*(2.85/(nf-1)));
+    const nf=o.nf||7,fd=shade(b.treeCrown,-.52),A=Array.from({length:nf},(_,i)=>-3+i*(2.85/(nf-1)));
     [0,1].forEach(pass=>A.forEach(a=>{for(let t=0;t<len;t++){const k=t/len,x=ax+Math.cos(a)*t,y=cy+Math.sin(a)*t+k*k*len*.55,wd=Math.max(1,Math.round(Math.sin(k*Math.PI)*len*.16+1));if(!pass)p(cg,x-1,y-wd-1,4,wd*2+2,fd);else if(t%3!==2){p(cg,x,y-wd,2,wd*2,b.treeCrown);p(cg,x,y-wd,2,1,b.treeHighlight)}}}));
     disc(cg,ax,cy+1,3,'#6e4727',3);
   }else if(o.crown==='umbrella'){
@@ -352,83 +350,104 @@ function makeTree(b,o,seed){
   return{trunk:tc,canopy:cc,W,H,base,cy,rad:rad+8};
 }
 
-/* ---------- Toras com musgo e lajes de pedra ---------- */
+/* ---------- Obstáculos exclusivos por característica do bioma ---------- */
 function makeObs(kind,w,h,vert,seed){
   const key=`o${kind}${w}${h}${seed}`;if(spriteCache.has(key))return spriteCache.get(key);
   const[c,g]=cv(w+2,h+2),R=rng(seed*91+w);g.translate(1,1);
   if(kind==='log'){
-    const bk=['#3b2216','#6b4128','#8a5a38','#c19a68'];p(g,0,0,w,h,bk[1]);
+    const bk=['#381f13','#6b4128','#8e5c39','#c69e6b'];p(g,0,0,w,h,bk[1]);
     for(let i=0;i<w*h/12;i++){const x=R()*w|0,y=R()*h|0,l=3+R()*5|0;vert?p(g,x,y,1,l,bk[0]):p(g,x,y,l,1,bk[0])}
-    vert?(p(g,1,0,3,h,bk[2]),p(g,w-4,0,4,h,bk[0]),p(g,0,0,w,4,bk[3]),p(g,2,1,w-4,2,'#e0c08a'),p(g,0,h-3,w,3,bk[0])):(p(g,0,1,w,3,bk[2]),p(g,0,h-4,w,4,bk[0]),p(g,0,0,4,h,bk[3]),p(g,1,2,2,h-4,'#e0c08a'),p(g,w-3,0,3,h,bk[0]));
-    for(let i=0;i<4+(w*h>2200?2:0);i++){const x=R()*w|0,y=R()*h|0;disc(g,x,y,2+R()*3|0,'#3f8a34',2);disc(g,x-1,y-1,1,'#7fd05a',1)}
+    vert?(p(g,1,0,3,h,bk[2]),p(g,w-4,0,4,h,bk[0]),p(g,0,0,w,4,bk[3]),p(g,2,1,w-4,2,'#e6c68e'),p(g,0,h-3,w,3,bk[0])):(p(g,0,1,w,3,bk[2]),p(g,0,h-4,w,4,bk[0]),p(g,0,0,4,h,bk[3]),p(g,1,2,2,h-4,'#e6c68e'),p(g,w-3,0,3,h,bk[0]));
+    for(let i=0;i<4+(w*h>2200?2:0);i++){const x=R()*w|0,y=R()*h|0;disc(g,x,y,2+R()*3|0,'#3f8a34',2);disc(g,x-1,y-1,1,'#86d962',1)}
+  }else if(kind==='lajedo'){
+    p(g,0,2,w,h-2,'#b87d4b');p(g,0,0,w,4,'#e3ae78');p(g,0,h-3,w,3,'#7a4924');
+    for(let i=0;i<26;i++)p(g,R()*w,R()*h,3,1,i%2?'#d49660':'#945b30');
+    for(let x=12;x<w-8;x+=18)p(g,x,2,1,h-4,'#7a4924');
+  }else if(kind==='cupinzeiro'){
+    const cx=w>>1,cy=h>>1;disc(g,cx,cy+2,cx-2,'#8f4522',cy-2);disc(g,cx,cy,cx-4,'#b85d30',cy-3);disc(g,cx-2,cy-3,cx-7,'#d97a48',Math.max(2,cy-6));
+    for(let i=0;i<8;i++)p(g,cx-6+R()*12,cy-4+R()*8,1,2,'#5e2810');
+  }else if(kind==='cerca'){
+    p(g,0,4,w,2,'#9c6b3b');p(g,0,10,w,2,'#7d5229');
+    for(let x=4;x<w;x+=18){p(g,x,0,4,h,'#6e431e');p(g,x,0,2,h,'#b37e49')}
   }else{
-    p(g,0,0,w,h,'#868d94');p(g,0,0,w,4,'#b0b7bc');p(g,0,h-4,w,4,'#565d64');
-    for(let x=10;x<w;x+=16+(R()*6|0)){p(g,x,3,1,h-6,'#565d64')}p(g,0,h>>1,w,1,'#565d64');
-    for(let i=0;i<30;i++)p(g,R()*w,R()*h,2,1,i%2?'#a2a9af':'#6f767d');
-    for(let i=0;i<5;i++){const x=R()*w*.5|0,y=R()*h|0;disc(g,x,y,3+R()*3|0,'#4a9a3a',2);disc(g,x,y-1,2,'#86d060',1)}
+    p(g,0,0,w,h,'#889098');p(g,0,0,w,4,'#b8c0c6');p(g,0,h-4,w,4,'#535a61');
+    for(let x=10;x<w;x+=16+(R()*6|0))p(g,x,3,1,h-6,'#535a61');
+    for(let i=0;i<5;i++){const x=R()*w*.5|0,y=R()*h|0;disc(g,x,y,3+R()*3|0,'#4a9a3a',2);disc(g,x,y-1,2,'#8ed966',1)}
   }
   outlinePx(c,'#12100c');spriteCache.set(key,c);return c;
 }
 
-/* ---------- Flora rica + frutos + pedrinhas ---------- */
+/* ---------- Flora exclusiva por bioma ---------- */
 const FLORA={
   samambaia:(g,i)=>{
-    disc(g,13,22,7,'#164221',2);
-    const low=[-2.95,-2.55,-.55,-.15],high=[-2.35,-1.9,-1.45,-1.0];
-    low.forEach((a,idx)=>{const l=10+((idx+i)%2)*2;for(let t=0;t<l;t++){const k=t/l,x=13+Math.cos(a)*t,y=22+Math.sin(a)*t*.85+k*k*4;p(g,x,y,2,2,k>.6?'#4ea846':'#236b38')}});
-    high.forEach((a,idx)=>{const l=12+((idx+i)%3)*2;for(let t=0;t<l;t++){const k=t/l,x=13+Math.cos(a)*t,y=22+Math.sin(a)*t*.98+k*k*3.5;p(g,x,y,2,2,k>.62?'#92e868':'#389948')}});
-    disc(g,13,21,2,'#694322',2);
+    disc(g,13,22,7,'#154220',2);
+    [-2.95,-2.55,-.55,-.15].forEach((a,idx)=>{const l=10+((idx+i)%2)*2;for(let t=0;t<l;t++){const k=t/l,x=13+Math.cos(a)*t,y=22+Math.sin(a)*t*.85+k*k*4;p(g,x,y,2,2,k>.6?'#4ea846':'#236b38')}});
+    [-2.35,-1.9,-1.45,-1.0].forEach((a,idx)=>{const l=12+((idx+i)%3)*2;for(let t=0;t<l;t++){const k=t/l;p(g,13+Math.cos(a)*t,22+Math.sin(a)*t*.98+k*k*3.5,2,2,k>.62?'#99f06e':'#389948')}});
+    disc(g,13,21,2,'#6e4624',2);
   },
-  folha_larga:g=>{[[-6,6],[6,6],[-3,12],[4,13]].forEach(([dx,dy],k)=>{disc(g,12+dx,22-dy,5,'#194d25',3);disc(g,12+dx,22-dy,4,k%2?'#2f8f50':'#3fa95e',2);p(g,9+dx,22-dy,6,1,'#a8e897')})},
-  bromelia:g=>{disc(g,12,21,5,'#1b4722',2);for(let a=-2.7;a<=-.4;a+=.28)for(let t=2;t<10;t++)p(g,12+Math.cos(a)*t,19+Math.sin(a)*t*1.1,2,2,t>6?'#66c454':'#2f8f50');disc(g,12,19,3,'#e8483a',2);p(g,12,17,1,1,'#fff3a1')},
-  heliconia:g=>{disc(g,12,22,5,'#194d25',2);p(g,8,13,2,9,'#2e8a44');p(g,15,14,2,8,'#3ca856');p(g,12,11,2,11,'#27783a');[[12,9],[10,12],[14,13],[11,15]].forEach(([x,y])=>{p(g,x,y,3,2,'#f24333');p(g,x+2,y,1,1,'#ffd166')})},
-  cogumelo_selva:g=>{disc(g,12,22,5,'#235927',2);[[9,18,3,'#f5d076'],[15,19,2,'#ff8c42'],[12,16,3,'#ffe89e']].forEach(([x,y,r,col])=>{p(g,x,y,1,4,'#f4efe2');disc(g,x,y,r,col,2);p(g,x-1,y-1,1,1,'#fff')})},
-  trevo:g=>{[[-4,-4],[4,-4],[-4,3],[4,3]].forEach(([dx,dy])=>{disc(g,12+dx,15+dy,4,'#2c7a2a',3);disc(g,12+dx,14+dy,3,'#5cb84e',2);p(g,10+dx,14+dy,2,1,'#9be07a')});[[10,13],[14,17],[12,20],[9,18]].forEach(([x,y])=>disc(g,x,y,1,'#e6572e',1))},
-  flor:(g,i,col)=>{p(g,12,14,1,8,'#1b3317');disc(g,12,13,3,col||'#ffd166',3);p(g,11,12,2,2,'#fff2a8');p(g,9,19,3,1,'#2f8f50');p(g,13,17,3,1,'#2f8f50')},
-  mandacaru:g=>{p(g,10,8,4,14,'#4f8a45');p(g,10,8,1,14,'#8fc66a');p(g,13,8,1,14,'#27502c');p(g,6,13,4,3,'#4f8a45');p(g,6,9,3,5,'#4f8a45')},
-  xiquexique:g=>{[[8,20],[14,19],[11,16],[16,22]].forEach(([x,y])=>{disc(g,x,y,4,'#2d6a52',3);disc(g,x-1,y-1,3,'#5aa57e',2);p(g,x-2,y-2,1,1,'#e8e0b0')})},
-  capim_seco:(g,i)=>{for(let k=0;k<7;k++){const x=6+k*2,h=6+((k*5+i*3)%6);p(g,x,22-h,1,h,k%3?'#d9b84a':'#b58f2e');p(g,x+(k%2?1:-1),22-h,1,2,'#f0d77a')}},
+  bromelia:g=>{disc(g,12,21,5,'#1b4722',2);for(let a=-2.7;a<=-.4;a+=.28)for(let t=2;t<10;t++)p(g,12+Math.cos(a)*t,19+Math.sin(a)*t*1.1,2,2,t>6?'#6cd158':'#2f8f50');disc(g,12,19,3,'#f04a3c',2);p(g,12,17,1,1,'#fff5a8')},
+  heliconia:g=>{disc(g,12,22,5,'#194d25',2);p(g,8,13,2,9,'#2e8a44');p(g,15,14,2,8,'#3ca856');p(g,12,11,2,11,'#27783a');[[12,9],[10,12],[14,13],[11,15]].forEach(([x,y])=>{p(g,x,y,3,2,'#ff4838');p(g,x+2,y,1,1,'#ffd166')})},
+  cogumelo_selva:g=>{disc(g,12,22,5,'#235927',2);[[9,18,3,'#f7d37c'],[15,19,2,'#ff8e42'],[12,16,3,'#ffecad']].forEach(([x,y,r,col])=>{p(g,x,y,1,4,'#f4efe2');disc(g,x,y,r,col,2);p(g,x-1,y-1,1,1,'#fff')})},
+  folha_larga:g=>{[[-6,6],[6,6],[-3,12],[4,13]].forEach(([dx,dy],k)=>{disc(g,12+dx,22-dy,5,'#194d25',3);disc(g,12+dx,22-dy,4,k%2?'#2f8f50':'#3fa95e',2);p(g,9+dx,22-dy,6,1,'#b0f09e')})},
+
+  mandacaru:g=>{p(g,10,8,4,14,'#4f8a45');p(g,10,8,1,14,'#98cf70');p(g,13,8,1,14,'#27502c');p(g,6,13,4,3,'#4f8a45');p(g,6,9,3,5,'#4f8a45')},
+  xiquexique:g=>{[[8,20],[14,19],[11,16],[16,22]].forEach(([x,y])=>{disc(g,x,y,4,'#2d6a52',3);disc(g,x-1,y-1,3,'#5aa57e',2);p(g,x-2,y-2,1,1,'#ebe3b5')})},
+  coroa_frade:g=>{disc(g,12,19,6,'#2f6b3a',4);disc(g,11,18,5,'#579c4c',3);disc(g,12,14,3,'#ff4d6d',2);p(g,11,13,2,1,'#ffd166')},
+  gravata_seco:g=>{for(let k=0;k<7;k++){const a=-2.8+k*.32;for(let t=1;t<9;t++)p(g,12+Math.cos(a)*t,21+Math.sin(a)*t,2,1,t>6?'#d6b25e':'#7c8a44')}},
+
+  capim_dourado:(g,i)=>{for(let k=0;k<6;k++){const x=7+k*2,h=9+((k*3+i*2)%6);p(g,x,22-h,1,h,'#a88728');p(g,x,22-h-2,2,2,'#ffd147')}},
+  lobeira:g=>{disc(g,12,17,6,'#5b7338',4);disc(g,11,16,5,'#82a14c',3);disc(g,9,17,2,'#d99b26',2);disc(g,14,15,2,'#a8c965',2)},
   arbusto_seco:g=>{disc(g,12,17,7,'#5b6334',4);disc(g,11,16,6,'#7d874d',3);disc(g,9,14,3,'#a7b366',2)},
-  aguape:g=>{disc(g,12,19,6,'#2f8f50',3);disc(g,12,19,5,'#58b24e',2);p(g,12,10,1,9,'#2f8f50');disc(g,12,9,3,'#c9a0ff',3)},
+
+  aguape:g=>{disc(g,12,19,6,'#2f8f50',3);disc(g,12,19,5,'#58b24e',2);p(g,12,10,1,9,'#2f8f50');disc(g,12,9,3,'#d1a8ff',3)},
+  vitoria_regia:g=>{disc(g,12,19,7,'#1c5e32',4);disc(g,12,19,6,'#37994c',3);p(g,12,19,7,1,'#2a8fa0');disc(g,10,18,2,'#ffb3d9',2)},
   junco:(g,i)=>{for(let k=0;k<5;k++){const x=7+k*3,h=12+((k*3+i)%7);p(g,x,22-h,1,h,'#2f7a3a');if(k%2)p(g,x,22-h-3,2,4,'#a83a22')}},
-  capim_pampa:g=>{for(let k=0;k<6;k++){const a=(k-2.5)*.4;for(let t=0;t<12;t++){const x=12+Math.sin(a)*t,y=22-Math.cos(a)*t+t*t*.03;p(g,x,y,1,2,k%2?'#7a8f3a':'#9aa84a');if(t===11)p(g,x,y-1,2,2,'#c9b6e8')}}},
-  flor_pampa:(g,i)=>{FLORA.capim_pampa(g,i);[[7,12,'#c77dff'],[15,10,'#ffd166'],[12,8,'#c77dff']].forEach(([x,y,c])=>p(g,x,y,2,2,c))}
+  taboa:(g,i)=>{for(let k=0;k<4;k++){const x=8+k*3,h=14+((k+i)%4);p(g,x,22-h,1,h,'#3b853e');p(g,x,22-h-2,2,5,'#5c2c16')}},
+
+  avenca:(g,i)=>{disc(g,12,21,6,'#1f5929',3);for(let k=0;k<6;k++){const x=7+k*2,y=14+((k+i)%4);disc(g,x,y,2,'#58c454',2);p(g,x,y+2,1,4,'#28221e')}},
+  orquidea_mata:g=>{disc(g,12,21,5,'#235e2c',2);p(g,12,12,1,9,'#2d7a36');disc(g,10,12,3,'#f26df9',2);disc(g,15,14,3,'#ff85a1',2);p(g,12,11,2,2,'#ffd166')},
+  taioba:g=>{disc(g,11,17,6,'#226630',4);disc(g,10,16,5,'#45b052',3);p(g,7,16,7,1,'#a8f09c')},
+  trevo_verde:g=>{[[-4,-4],[4,-4],[-4,3],[4,3]].forEach(([dx,dy])=>{disc(g,12+dx,15+dy,4,'#2c7a2a',3);disc(g,12+dx,14+dy,3,'#64c454',2)});[[10,13],[14,17],[12,20]].forEach(([x,y])=>disc(g,x,y,1,'#ffd166',1))},
+
+  touceira_pampa:(g,i)=>{for(let k=0;k<6;k++){const a=(k-2.5)*.4;for(let t=0;t<12;t++){const x=12+Math.sin(a)*t,y=22-Math.cos(a)*t+t*t*.03;p(g,x,y,1,2,k%2?'#7a8f3a':'#a6b852');if(t===11)p(g,x,y-1,2,2,'#d8c7f2')}}},
+  margarida_campo:(g,i)=>{disc(g,12,21,5,'#5e7a34',2);[[9,15],[15,14],[12,12]].forEach(([x,y])=>{p(g,x,y,1,6,'#4a8234');disc(g,x,y,2,'#ffffff',2);p(g,x,y,1,1,'#ffd166')})},
+  cardo_sul:g=>{disc(g,12,20,5,'#4d6b38',3);p(g,12,11,1,9,'#5f8042');disc(g,12,10,3,'#b55cff',3);p(g,11,9,2,1,'#e2b8ff')}
 };
-const FL_OUT=new Set(['samambaia','mandacaru','xiquexique','bromelia','folha_larga','heliconia','cogumelo_selva','arbusto_seco','aguape','trevo']);
+const FL_OUT=new Set(['samambaia','bromelia','heliconia','cogumelo_selva','folha_larga','mandacaru','xiquexique','coroa_frade','gravata_seco','lobeira','arbusto_seco','aguape','vitoria_regia','avenca','orquidea_mata','taioba','trevo_verde','cardo_sul']);
 function floraSprite(kind,i,color){
   const key=kind+i+color;if(floraCache.has(key))return floraCache.get(key);
-  const[c,g]=cv(26,26);(FLORA[kind]||FLORA.flor)(g,i,color);if(FL_OUT.has(kind))outlinePx(c,'#12210f');floraCache.set(key,c);return c;
+  const[c,g]=cv(26,26);(FLORA[kind]||FLORA.margarida_campo)(g,i,color);if(FL_OUT.has(kind))outlinePx(c,'#12210f');floraCache.set(key,c);return c;
 }
 function fruitSprite(){
   if(spriteCache.has('fruit'))return spriteCache.get('fruit');
   const[c,g]=cv(14,14);disc(g,7,9,4,'#6b3f1d',4);disc(g,6,8,3,'#a0642e',3);p(g,5,6,2,2,'#c98b4c');p(g,7,2,2,3,'#3f7d2a');p(g,8,3,3,2,'#5fb04a');
   outlinePx(c,'#1a0e08');spriteCache.set('fruit',c);return c;
 }
-function pebbleSprite(i){
-  const key='peb'+i;if(spriteCache.has(key))return spriteCache.get(key);
-  const[c,g]=cv(12,10),r=3+i%2;disc(g,6,6,r,'#6d757c',r-1);disc(g,5,5,r-1,'#a3abb1',Math.max(1,r-2));
+function pebbleSprite(i,arid){
+  const key=(arid?'pa':'peb')+i;if(spriteCache.has(key))return spriteCache.get(key);
+  const[c,g]=cv(12,10),r=3+i%2;disc(g,6,6,r,arid?'#945630':'#6d757c',r-1);disc(g,5,5,r-1,arid?'#cf8e5a':'#a8b0b8',Math.max(1,r-2));
   outlinePx(c,'#1a1a1a');spriteCache.set(key,c);return c;
 }
 
-/* ---------- Solo dinâmico por bioma ---------- */
+/* ---------- Solo 16-bit com identidade forte por bioma ---------- */
 function bakeWorld(){
   const b=state.biome;if(biomeBakeCache.has(b.id)){state.bake=biomeBakeCache.get(b.id);return}
   const W=state.worldW,H=state.worldH,R=rng(b.name.length*977),[c,g]=cv(W,H),id=g.createImageData(W,H),d=id.data;
-  const G=[mulRGB(hexRGB(b.ground),-.28),hexRGB(b.groundAlt),hexRGB(b.ground),mulRGB(hexRGB(b.ground),.2)];
-  const D=[hexRGB(b.pathBorder),hexRGB(b.path),mulRGB(hexRGB(b.path),.16)];
-  const S=[hexRGB(b.sand),mulRGB(hexRGB(b.sand),-.1)];
-  const WA=hexRGB(b.water),WH=mulRGB(WA,.3),WD=mulRGB(WA,-.25),WT=new Float32Array(W);
+  const G=[mulRGB(hexRGB(b.ground),-.28),hexRGB(b.groundAlt),hexRGB(b.ground),mulRGB(hexRGB(b.ground),.22)];
+  const D=[hexRGB(b.pathBorder),hexRGB(b.path),mulRGB(hexRGB(b.path),.18)];
+  const S=[hexRGB(b.sand),mulRGB(hexRGB(b.sand),-.12)];
+  const WA=hexRGB(b.water),WH=hexRGB(b.waterHi),WD=mulRGB(WA,-.26),WT=new Float32Array(W);
   for(let x=0;x<W;x++)WT[x]=waterTop(x);
 
-  const patchThresh=b.soilStyle==='arid'?.54:b.soilStyle==='savanna'?.62:b.soilStyle==='steppe'?.78:.7;
-  const patchScale=b.soilStyle==='arid'?42:b.soilStyle==='wetland'?48:56;
-  const sandBand=b.soilStyle==='wetland'?42:30;
+  const patchThresh=b.soilStyle==='arid'?.48:b.soilStyle==='savanna'?.58:b.soilStyle==='steppe'?.82:b.soilStyle==='wetland'?.64:.7;
+  const patchScale=b.soilStyle==='arid'?36:b.soilStyle==='wetland'?46:56;
+  const sandBand=b.soilStyle==='wetland'?46:b.soilStyle==='arid'?38:30;
 
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const wt=WT[x],i=(y*W+x)*4,bay=BAYER[y&1][x&1];let col;
     if(y>=wt){
       const w=Math.sin(x*.06+y*.16)+Math.sin(x*.13-y*.09);
-      col=y-wt<2?WH:w>1.4?WH:w<-1.3?WD:WA;
+      col=y-wt<2?WH:w>1.35?WH:w<-1.25?WD:WA;
     }else if(y>=wt-sandBand){
       col=hash(x>>2,y>>2)>.75?S[1]:S[0];
       if(wt-y<3)col=S[1];
@@ -436,12 +455,16 @@ function bakeWorld(){
     }else{
       const n=vn(x,y,patchScale);
       const pd=(x>200&&x<1440)?Math.abs(y-(402+Math.sin(x*.008)*90)):99;
-      if(n>patchThresh+(bay-.5)*.08||pd<8||(pd<11&&bay<.55)){
+      if(b.soilStyle==='wetland'&&vn(x+300,y+200,44)>.74){
+        col=vn(x,y,14)>.62?WH:WA;
+      }else if(n>patchThresh+(bay-.5)*.08||pd<8||(pd<11&&bay<.55)){
         const m=hash(x>>1,y>>1);
         col=m>.86?D[2]:m<.2?D[0]:D[1];
+        if(b.soilStyle==='arid'&&vn(x,y,9)>.82)col=D[0];
       }else{
         const v2=vn(x,y,12),sp=hash(x,y);
         col=v2<.3?G[1]:G[2];
+        if(b.soilStyle==='steppe'&&Math.sin(y*.045+x*.012)>.45)col=G[3];
         if(v2<.17)col=G[0];
         if(sp>.975)col=G[3];
         else if(sp<.02)col=G[0];
@@ -451,11 +474,11 @@ function bakeWorld(){
   }
   g.putImageData(id,0,0);
 
-  const gd=shade(b.ground,-.4);
-  const tuftCount=b.soilStyle==='humid'?1250:b.soilStyle==='arid'?520:950;
+  const gd=shade(b.ground,-.42),gh=shade(b.tuft,.15);
+  const tuftCount=b.soilStyle==='humid'||b.soilStyle==='atlantic'?1250:b.soilStyle==='arid'?360:950;
   for(let i=0;i<tuftCount;i++){
     const x=2+R()*(W-4)|0,y=4+R()*(WT[x]-sandBand-18)|0;
-    p(g,x,y,1,3,gd);p(g,x-1,y+1,1,2,gd);p(g,x+1,y+1,1,2,b.tuft);p(g,x,y-1,1,1,b.tuft);
+    p(g,x,y,1,3,gd);p(g,x-1,y+1,1,2,gd);p(g,x+1,y+1,1,2,b.tuft);p(g,x,y-1,1,1,gh);
   }
   for(let i=0;i<120;i++){const x=R()*W|0,y=WT[x]-1,h=5+R()*5|0;p(g,x,y-h,1,h,'#2f7a3a');p(g,x+1,y-h+2,1,h-2,'#58b24e')}
   for(let i=0;i<24;i++){const x=40+R()*(W-80)|0,y=WT[x]+18+R()*90|0;disc(g,x,y,8,'#1f6b3d',4);disc(g,x,y,7,'#2f8f50',3);disc(g,x-1,y-1,5,'#52bf5f',2)}
@@ -495,15 +518,19 @@ function enterBiome(id){
   const clear=(x,y,r=0)=>keep.every(k=>Math.hypot(x-k[0],y-k[1])>k[2]+r);
   state.obs=[];
   const hit=(x,y,w,h)=>state.obs.some(o=>x<o.x+o.w+14&&x+w+14>o.x&&y<o.y+o.h+14&&y+h+14>o.y);
-  for(let n=0,t=0;n<16&&t<500;t++){
-    const slab=n%3===2,vert=!slab&&Math.random()<.5,w=slab?84:(vert?22:88+(Math.random()*40|0)),h=slab?30:(vert?88+(Math.random()*40|0):22);
+  for(let n=0,t=0;n<14&&t<500;t++){
+    let kind='log',vert=Math.random()<.5,w=vert?22:88+(Math.random()*36|0),h=vert?88+(Math.random()*36|0):22;
+    if(b.soilStyle==='arid'){kind='lajedo';w=74+(Math.random()*28|0);h=28}
+    else if(b.soilStyle==='savanna'){kind=n%2?'cupinzeiro':'log';if(kind==='cupinzeiro'){w=26;h=24}}
+    else if(b.soilStyle==='steppe'){kind='cerca';w=86;h=16}
+    else if(b.soilStyle==='atlantic'&&n%2){kind='slab';w=78;h=28}
     const x=80+(Math.random()*(W-160-w)|0),y=90+(Math.random()*(H-390-h)|0);
     if(!clear(x+w/2,y+h/2,Math.max(w,h)/2)||hit(x,y,w,h))continue;
-    state.obs.push({x,y,w,h,spr:makeObs(slab?'slab':'log',w,h,vert,n%4)});n++;
+    state.obs.push({x,y,w,h,spr:makeObs(kind,w,h,vert,n%4)});n++;
   }
   state.trees=spawn(TREE_COUNT[id]||30,i=>{const x=110+Math.random()*(W-220),y=95+Math.random()*(H-395);return(clear(x,y,14)&&!hit(x-8,y-6,16,12))?{x,y,giant:i%5===0}:null});
-  state.pebbles=spawn(36,i=>({x:90+Math.random()*(W-180),y:100+Math.random()*(H-380),idx:i%4}));
-  state.flowers=spawn(id==='amazonia'?92:56,i=>{
+  state.pebbles=spawn(b.soilStyle==='arid'?58:28,i=>({x:90+Math.random()*(W-180),y:100+Math.random()*(H-380),idx:i%4}));
+  state.flowers=spawn(b.soilStyle==='humid'||b.soilStyle==='atlantic'?92:62,i=>{
     const anchor=i%2===0&&state.trees.length?state.trees[i%state.trees.length]:null;
     const x=anchor?Math.max(80,Math.min(W-80,anchor.x+(Math.random()-.5)*46)):90+Math.random()*(W-180);
     const y=anchor?Math.max(85,Math.min(H-275,anchor.y+8+(Math.random()-.5)*30)):90+Math.random()*(H-365);
@@ -523,7 +550,7 @@ function enterBiome(id){
   bakeWorld();
   $('biomeScreen').classList.add('hidden');$('hudTop').classList.remove('hidden');$('hudBottom').classList.remove('hidden');
   resizeCanvas();updateHud();updateCombatButtons();
-  logToast(`Expedição em ${b.name}! Solo, flora e obstáculos adaptados ao bioma.`);
+  logToast(`Expedição em ${b.name}! Terreno, flora e obstáculos exclusivos.`);
 }
 
 function updateHud(){
@@ -567,7 +594,7 @@ $('btnRetreat').onclick=()=>{if(state.combat){state.combat=null;updateCombatButt
 const getCamera=()=>({x:Math.max(0,Math.min(Math.max(0,state.worldW-canvas.width),state.player.x-canvas.width/2)),y:Math.max(0,Math.min(Math.max(0,state.worldH-canvas.height),state.player.y-canvas.height/2))});
 const openModal=h=>{$('modalContent').innerHTML=h;$('modalOverlay').classList.remove('hidden')};
 const closeModal=()=>$('modalOverlay').classList.add('hidden');
-const solid=(x,y)=>state.obs.some(o=>x>o.x-3&&x<o.x+o.w+3&&y>o.y-1&&y<o.y+o.h+5)||state.trees.some(t=>Math.hypot(x-t.x,(y-t.y)*1.5)<(t.giant?11:6));
+const solid=(x,y)=>state.obs.some(o=>x>o.x-2&&x<o.x+o.w+2&&y>o.y&&y<o.y+o.h+4)||state.trees.some(t=>Math.hypot(x-t.x,(y-t.y)*1.5)<(t.giant?9:5));
 
 function interactWithRiver(){
   if(state.riverCooldown>0)return logToast(`Aguarde ${state.riverCooldown.toFixed(1)}s...`);
@@ -614,6 +641,7 @@ function openCampModal(){
 }
 function openGuardiansModal(){const list=saveState.guardians.length?saveState.guardians.map(g=>`<div class="pill" style="margin-bottom:5px">🌿 <strong>${g.stageName}</strong> — ${g.biomeName}</div>`).join(''):'<p>Nenhum Guardião consagrado ainda.</p>';openModal(`<h2>🌿 Guardiões da Natureza</h2>${list}<div class="modal-actions" style="margin-top:8px"><button class="btn" id="mClose">Fechar</button></div>`);$('mClose').onclick=closeModal}
 
+/* ---------- Atualização fluida ---------- */
 function update(dt){
   if(!state.biome)return;state.time+=dt;const pl=state.player;
   if(pl.invuln>0)pl.invuln-=dt;
@@ -622,19 +650,23 @@ function update(dt){
   let vx=(K.d||K.arrowright||state.dpadDir==='right'?1:0)-(K.a||K.arrowleft||state.dpadDir==='left'?1:0);
   let vy=(K.s||K.arrowdown||state.dpadDir==='down'?1:0)-(K.w||K.arrowup||state.dpadDir==='up'?1:0);
   if(!vx&&!vy&&pl.targetX!==null){const dx=pl.targetX-pl.x,dy=pl.targetY-pl.y,d=Math.hypot(dx,dy);if(d>6){vx=dx/d;vy=dy/d}else pl.targetX=pl.targetY=null}
-  const spd=pl.y>state.worldH-182?115:165;
+  const spd=pl.y>state.worldH-182?120:172;
   if((vx||vy)&&!modalOpen()){
-    const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l,mx=Math.max(36,Math.min(state.worldW-36,pl.x+nx*spd*dt)),my=Math.max(40,Math.min(state.worldH-65,pl.y+ny*spd*dt));
-    let moved=false;if(!solid(mx,pl.y)){pl.x=mx;moved=true}if(!solid(pl.x,my)){pl.y=my;moved=true}
-    if(!moved)pl.targetX=pl.targetY=null;
-    pl.walkFrame+=dt*8;pl.dx=nx;pl.dy=ny;pl.moving=moved;
+    const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l,stepX=nx*spd*dt,stepY=ny*spd*dt;
+    const mx=Math.max(36,Math.min(state.worldW-36,pl.x+stepX)),my=Math.max(40,Math.min(state.worldH-65,pl.y+stepY));
+    const okX=!solid(mx,pl.y),okY=!solid(pl.x,my);
+    if(okX)pl.x=mx;
+    if(okY)pl.y=my;
+    if(!okX&&!okY&&pl.targetX!==null)pl.targetX=pl.targetY=null;
+    pl.walkFrame+=dt*8.5;pl.dx=nx;pl.dy=ny;pl.moving=okX||okY;
   }else pl.moving=false;
+
   state.wildBrasimons.forEach(w=>{const dx=pl.x-w.x,dy=pl.y-w.y,dist=Math.hypot(dx,dy);w.moving=dist<130;if(w.moving){w.dx=dx;w.dy=dy;w.walkFrame+=dt*6.5}else w.walkFrame+=dt*2.2});
   if(!state.partner&&!state.wildBrasimons.length){
     state.respawnT+=dt;
     if(state.respawnT>20){state.respawnT=0;const i=Math.random()*2|0;state.wildBrasimons.push({species:state.biome.brasimons[i],x:590+i*320,y:290+(i%2)*250,walkFrame:0,dx:-1,dy:0,moving:false});logToast('Um novo Brasimon apareceu na mata!')}
   }
-  if(state.partner){const pt=state.partner,gx=state.combat?state.combat.enemyX-42:pl.x-32,gy=state.combat?state.combat.enemyY+12:pl.y+12,dx=gx-pt.x,dy=gy-pt.y,d=Math.hypot(dx,dy),md=state.combat?8:22;if(d>md){const s=Math.min(d-md,175*dt);pt.x+=(dx/d)*s;pt.y+=(dy/d)*s;pt.dx=dx/d;pt.dy=dy/d;pt.moving=true;pt.walkFrame+=dt*10}else{pt.moving=false;pt.walkFrame+=dt*2.2}}
+  if(state.partner){const pt=state.partner,gx=state.combat?state.combat.enemyX-42:pl.x-32,gy=state.combat?state.combat.enemyY+12:pl.y+12,dx=gx-pt.x,dy=gy-pt.y,d=Math.hypot(dx,dy),md=state.combat?8:22;if(d>md){const s=Math.min(d-md,180*dt);pt.x+=(dx/d)*s;pt.y+=(dy/d)*s;pt.dx=dx/d;pt.dy=dy/d;pt.moving=true;pt.walkFrame+=dt*10}else{pt.moving=false;pt.walkFrame+=dt*2.2}}
   if(state.combat&&state.partner){
     const c=state.combat,pt=state.partner;c.skillCd=Math.max(0,c.skillCd-dt);c.pulseCd=Math.max(0,c.pulseCd-dt);c.shake=Math.max(0,c.shake-dt);
     if((c.partnerAtkTimer-=dt)<=0){c.partnerAtkTimer=Math.max(.85,1.5-pt.spd*.03);const dmg=Math.max(4,pt.atk+(Math.random()*4|0)-c.rift.level);c.enemyHp=Math.max(0,c.enemyHp-dmg);state.effects.push({x:c.enemyX,y:c.enemyY-10,r:6,maxR:26,color:'#ffd166',life:.3,maxLife:.3,text:`-${dmg}`});if(c.enemyHp<=0)return finishCombatVictory(c.rift)}
@@ -682,7 +714,7 @@ function render(){
   ctx.save();ctx.translate(-cx+sh,-cy+sh);ctx.drawImage(state.bake,0,0);
 
   state.riverFlora.forEach(rf=>{if(inView(rf.x,rf.y,cx,cy,24)){const sw=Math.sin(T*2.2+rf.phase)*1.5|0;disc(ctx,(rf.x|0)+sw,rf.y|0,8,'#2f8f50',5);disc(ctx,(rf.x|0)+sw,rf.y|0,6,'#47b36b',3);p(ctx,(rf.x|0)+sw,(rf.y-3)|0,2,2,'#fff59d')}});
-  state.pebbles.forEach(r=>inView(r.x,r.y,cx,cy,12)&&ctx.drawImage(pebbleSprite(r.idx),r.x|0,r.y|0));
+  state.pebbles.forEach(r=>inView(r.x,r.y,cx,cy,12)&&ctx.drawImage(pebbleSprite(r.idx,b.soilStyle==='arid'),r.x|0,r.y|0));
   state.flowers.forEach(fl=>inView(fl.x,fl.y,cx,cy,24)&&ctx.drawImage(floraSprite(fl.kind,fl.idx,fl.color),(fl.x-12+(Math.sin(T*2+fl.x*.05)>.35?1:0))|0,(fl.y-22)|0));
   state.fruits.forEach(f=>{if(!f.collected&&inView(f.x,f.y,cx,cy,20)){shadow(f.x|0,f.y+4,8);ctx.drawImage(fruitSprite(),(f.x-7)|0,(f.y-12+Math.sin(T*3+f.x)*1.5)|0)}});
 
