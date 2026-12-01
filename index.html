@@ -40,7 +40,7 @@ html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:n
 .modal-box h2{color:#ffd166;font-size:1.02rem;margin-bottom:6px}.modal-box p{font-size:.77rem;color:#d5e0d3;line-height:1.35;margin-bottom:8px}
 .modal-actions{display:flex;flex-direction:column;gap:6px}
 .sprite-preview{display:flex;align-items:center;gap:10px;background:#101a12;border:1px solid #456140;border-radius:8px;padding:7px;margin-bottom:8px}
-.stat-pills{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;font-size:.7rem}
+.stat-pills{display:flex;flex-wrap:gap:5px;margin-bottom:8px;font-size:.7rem}
 .pill{background:#233627;border:1px solid #597d52;padding:3px 7px;border-radius:4px}
 @media(orientation:landscape)and(max-height:540px){
 .overlay{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px}
@@ -107,7 +107,7 @@ html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:n
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('gameCanvas'),ctx=canvas.getContext('2d'),mapCanvas=$('mapCanvas'),mctx=mapCanvas.getContext('2d');
 let SCALE=2,selectedBiomeId='amazonia',hoverBiomeId=null,lastTime=performance.now();
-const resizeCanvas=()=>{SCALE=Math.max(2,Math.min(3,Math.round(Math.min(innerWidth,innerHeight)/235)));canvas.width=Math.ceil(innerWidth/SCALE);canvas.height=Math.ceil(innerHeight/SCALE)};
+const resizeCanvas=()=>{SCALE=Math.max(3,Math.min(4,Math.round(Math.min(innerWidth,innerHeight)/170)));canvas.width=Math.ceil(innerWidth/SCALE);canvas.height=Math.ceil(innerHeight/SCALE)};
 addEventListener('resize',resizeCanvas);resizeCanvas();
 const logToast=m=>$('toastLog').textContent=m;
 
@@ -118,28 +118,49 @@ const getCache=(map,k,fn)=>{if(!map.has(k))map.set(k,fn());return map.get(k)};
 const JAGUAR_SHEET_SRC='./onca_animacoes.png';
 const jaguarRows={walk:[],run:[],front:[],back:[],rest:[],ready:false};
 
+const JAGUAR_SCALE=0.62;   // tamanho final: aumente/diminua aqui
+const JAGUAR_FACES=1;      // 1 = a folha olha para a DIREITA, -1 = olha para a ESQUERDA
+
 function removeBgAndSlice8x5(img){
   const[c,g]=cv(img.width,img.height);
   g.drawImage(img,0,0);
   const id=g.getImageData(0,0,c.width,c.height),d=id.data;
   for(let i=0;i<d.length;i+=4){
     const r=d[i],gr=d[i+1],b=d[i+2];
-    const isWhiteBg=r>242&&gr>242&&b>242;
-    const isMagentaBg=r>205&&gr<65&&b>205;
-    if(isWhiteBg||isMagentaBg)d[i+3]=0;
+    if((r>238&&gr>238&&b>238)||(r>205&&gr<65&&b>205))d[i+3]=0;
   }
   g.putImageData(id,0,0);
 
   const cols=8,rows=5,fw=Math.floor(c.width/cols),fh=Math.floor(c.height/rows);
   const rowNames=['walk','run','front','back','rest'];
-  rowNames.forEach((name,rIdx)=>{
-    jaguarRows[name]=[];
-    for(let col=0;col<cols;col++){
-      const[fc,fg]=cv(fw,fh);
-      fg.imageSmoothingEnabled=false;
-      fg.drawImage(c,col*fw,rIdx*fh,fw,fh,0,0,fw,fh);
-      jaguarRows[name].push(fc);
+
+  // caixa real (alfa) de um frame
+  const bbox=(cx,cy)=>{
+    const dd=g.getImageData(cx*fw,cy*fh,fw,fh).data;
+    let x0=fw,y0=fh,x1=-1,y1=-1;
+    for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)if(dd[(y*fw+x)*4+3]>40){
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
     }
+    return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+  };
+
+  rowNames.forEach((name,r)=>{
+    const boxes=Array.from({length:cols},(_,k)=>bbox(k,r));
+    const mw=Math.max(...boxes.map(b=>b?b.w:1)),mh=Math.max(...boxes.map(b=>b?b.h:1));
+    const W=Math.ceil(mw*JAGUAR_SCALE)+4,H=Math.ceil(mh*JAGUAR_SCALE)+4;
+    jaguarRows[name]=boxes.map((bx,k)=>{
+      const[fc,fg]=cv(W,H);
+      if(bx){
+        const dw=Math.max(1,Math.round(bx.w*JAGUAR_SCALE)),dh=Math.max(1,Math.round(bx.h*JAGUAR_SCALE));
+        fg.imageSmoothingEnabled=true;fg.imageSmoothingQuality='high';
+        fg.drawImage(c,k*fw+bx.x,r*fh+bx.y,bx.w,bx.h,((W-dw)>>1),H-dh-2,dw,dh); // base-centro
+        const fd=fg.getImageData(0,0,W,H),a=fd.data;
+        for(let i=3;i<a.length;i+=4)a[i]=a[i]>110?255:0;   // pixel art limpo
+        fg.putImageData(fd,0,0);
+        outlinePx(fc,'#1a1008');
+      }
+      return fc;
+    });
   });
   jaguarRows.ready=true;
 }
@@ -390,13 +411,10 @@ function drawAmbient(a){
     const speed=Math.hypot(a.vx,a.vy);
     const jf=getJaguarAnimFrame(a,speed);
     if(jf&&jf.frame){
-      const dir=(jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1;
+      const dir=((jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1)*JAGUAR_FACES;
       shadow(x,y+2,16);
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.scale(dir,1);
-      const scale=0.42;
-      ctx.drawImage(jf.frame,(-jf.frame.width*scale*0.5)|0,(-jf.frame.height*scale*0.72)|0,(jf.frame.width*scale)|0,(jf.frame.height*scale)|0);
+      ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+      ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);
       ctx.restore();
       return;
     }
@@ -497,13 +515,42 @@ function makeTree(b,o,seed){
   }else{
     const top=cy-(th>50?10:5);
     spawn(rad>22?11:7,i=>{const a=i/7*6.28+R(),dd=i?rad*.82*(.38+R()*.55):0;return[(ax+Math.cos(a)*dd)|0,(top+Math.sin(a)*dd*.72)|0,(rad*(.62+R()*.36))|0]})
-      .forEach(([x,y,r])=>{disc(cg,x,y,r+1,dk);disc(cg,x,y,r,sh);disc(cg,x-1,y-2,r-2,b.treeCrown);disc(cg,x-3,y-4,(r*.5)|0,b.treeHighlight)});
+      .forEach(([x,y,r])=>{disc(cg,x,y,r+1,dk);disc(cg,x,y,r,sh);disc(g,x-1,y-2,r-2,b.treeCrown);disc(cg,x-3,y-4,(r*.5)|0,b.treeHighlight)});
   }
   outlinePx(cc,'#10200c');
   return{trunk:tc,canopy:cc,W,H,base,cy,rad:rad+8};
 }
 
+function logSprite(w,h,vert,seed){
+  const L=vert?h:w,T=vert?w:h,R=rng(seed*7+L),[c,g]=cv(L+2,T+2);g.translate(1,1);
+  const bk=['#2e1a0f','#5b3822','#7c4f2e','#a8723f'];
+  p(g,0,0,L,T,bk[1]);p(g,0,0,L,3,bk[3]);p(g,0,3,L,2,bk[2]);p(g,0,T-5,L,5,bk[0]);
+  for(let k=0;k<L*T/12;k++){const x=R()*L|0,y=(5+R()*(T-10))|0,l=4+R()*9|0;p(g,x,y,l,1,bk[0]);if(R()<.3)p(g,x+2,y+1,l-2,1,bk[3])}
+  // topo cortado (anéis)
+  disc(g,4,T>>1,3,'#d9b27c',(T>>1)-3);disc(g,4,T>>1,1,'#9a6a3a',(T>>1)-7>0?(T>>1)-7:1);
+  p(g,L-4,2,4,T-4,bk[0]);
+  // musgo
+  for(let i=0;i<L/9;i++){const x=6+R()*(L-12),y=1+R()*4;disc(g,x,y,3+R()*4|0,'#3f8a34',2);disc(g,x-1,y-1,2,'#86d962',1)}
+  // cantos arredondados
+  [[0,0],[L-2,0],[0,T-2],[L-2,T-2]].forEach(([x,y])=>g.clearRect(x,y,2,2));
+  outlinePx(c,'#12100c');
+  if(!vert)return c;
+  const[r,rg]=cv(T+2,L+2);rg.translate(T+2,0);rg.rotate(Math.PI/2);rg.drawImage(c,0,0);return r;
+}
+function slabSprite(w,h,seed){
+  const R=rng(seed*13+w),[c,g]=cv(w+2,h+2);g.translate(1,1);
+  p(g,0,0,w,h,'#848d95');p(g,0,0,w,4,'#b9c2c9');p(g,0,h-4,w,4,'#4d545c');
+  const mid=h>>1;p(g,0,mid,w,1,'#4d545c');
+  for(let x=10;x<w;x+=18)p(g,x,3,1,mid-3,'#4d545c');
+  for(let x=19;x<w;x+=18)p(g,x,mid+1,1,h-mid-5,'#4d545c');
+  for(let i=0;i<w/8;i++)p(g,R()*w|0,R()*h|0,3,1,'#a2abb2');
+  for(let i=0;i<4;i++){const x=R()*w|0,y=R()*(h-6)|0;disc(g,x,y+2,3+R()*3|0,'#3f8a34',2);disc(g,x-1,y+1,2,'#86d962',1)}
+  g.clearRect(0,0,2,2);g.clearRect(w-2,0,2,2);
+  outlinePx(c,'#12100c');return c;
+}
 function makeObs(kind,w,h,vert,seed){
+  if(kind==='log')return getCache(spriteCache,`lg${w}${h}${vert?1:0}${seed}`,()=>logSprite(w,h,vert,seed));
+  if(kind==='slab')return getCache(spriteCache,`sl${w}${h}${seed}`,()=>slabSprite(w,h,seed));
   return getCache(spriteCache,`o2${kind}${w}${h}${seed}`,()=>{
     const[c,g]=cv(w+2,h+2),R=rng(seed*91+w);g.translate(1,1);
     if(kind==='log'){
@@ -621,6 +668,49 @@ function bakeDecor(g,b,R,WT,sb){
   }
 }
 
+function paintGround(d,W,H,b,G,D,S,WA,WH,WD,WT,patchThresh,sandBand){
+  const CS=4,cw=Math.ceil(W/CS),ch=Math.ceil(H/CS),PM=new Uint8Array(cw*ch);
+  // máscara de caminho em células de 4px (organiza o caminho em blocos limpos)
+  for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){
+    const x=cx*CS+2,y=cy*CS+2;
+    if(y>=WT[Math.min(W-1,x)]-sandBand)continue;
+    const n=vn(x,y,56),pd=(x>200&&x<1440)?Math.abs(y-(402+Math.sin(x*.008)*90)):99;
+    if(n>patchThresh||pd<10)PM[cy*cw+cx]=1;
+  }
+  const P=(cx,cy)=>cx>=0&&cy>=0&&cx<cw&&cy<ch&&PM[cy*cw+cx]===1;
+  const dirtB=mulRGB(D[1],-.12),grassHi=mulRGB(G[2],.12);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const wt=WT[x],i=(y*W+x)*4;let col;
+    if(y>=wt){const w=Math.sin(x*.05+y*.18)+Math.cos(x*.11-y*.08);col=y-wt<2?WH:(w>1.55&&y%3===0&&x%2===0)?WH:w<-1.35?WD:WA}
+    else if(y>=wt-sandBand){col=hash(x>>2,y>>2)>.75?S[1]:S[0];if(wt-y<3)col=S[1]}
+    else{
+      const cx=x>>2,cy=y>>2,lx=x&3,ly=y&3;
+      if(P(cx,cy)){
+        const edge=(!P(cx-1,cy)&&lx===0)||(!P(cx+1,cy)&&lx===3)||(!P(cx,cy-1)&&ly===0)||(!P(cx,cy+1)&&ly===3);
+        const m=hash(x,y);
+        col=edge?D[0]:m>.93?D[2]:m<.10?D[0]:(hash(cx>>1,cy>>1)>.5?D[1]:dirtB);
+      }else{
+        const n=vn(cx,cy,6),m=hash(x,y);
+        col=n<.36?G[1]:n<.74?G[2]:grassHi;
+        if(P(cx-1,cy)||P(cx+1,cy)||P(cx,cy-1)||P(cx,cy+1))col=(lx+ly)%2?G[0]:G[1]; // franja escura junto ao caminho
+        if(m>.988)col=G[3];else if(m<.012)col=G[0];
+      }
+    }
+    d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;
+  }
+}
+
+// tufos de erva com contorno (substituem o ciclo "tuftCount" em bakeWorld:
+//   for(let i=0;i<tuftCount/5;i++){const x=..,y=..;g.drawImage(tuftSprite(i%3,b),x,y)} )
+function tuftSprite(v,b){
+  return getCache(spriteCache,'tuft'+b.id+v,()=>{
+    const[c,g]=cv(13,11),md=b.tuft,hi=shade(b.tuft,.3),dk=shade(b.ground,-.35);
+    const B=[[[2,3,6],[5,0,9],[8,2,7]],[[1,4,5],[4,1,8],[7,0,9],[10,3,6]],[[3,2,7],[6,0,9],[9,4,5]]][v];
+    B.forEach(([x,t,h])=>{p(g,x,t,3,h,dk);p(g,x+1,t+1,1,h-1,md);p(g,x+1,t,1,2,hi)});
+    outlinePx(c,'#14290f');return c;
+  });
+}
+
 function bakeWorld(){
   const b=state.biome;if(biomeBakeCache.has(b.id)){state.bake=biomeBakeCache.get(b.id);return}
   const W=state.worldW,H=state.worldH,R=rng(b.name.length*977),[c,g]=cv(W,H),id=g.createImageData(W,H),d=id.data;
@@ -631,20 +721,10 @@ function bakeWorld(){
   for(let x=0;x<W;x++)WT[x]=waterTop(x);
   const patchThresh=b.soilStyle==='arid'?.48:b.soilStyle==='savanna'?.58:b.soilStyle==='steppe'?.82:b.soilStyle==='wetland'?.76:.7;
   const sandBand=b.soilStyle==='wetland'?48:b.soilStyle==='arid'?38:30;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const wt=WT[x],i=(y*W+x)*4,bay=BAYER[y&1][x&1];let col;
-    if(y>=wt){const w=Math.sin(x*.05+y*.18)+Math.cos(x*.11-y*.08);col=y-wt<2?WH:(w>1.55&&y%3===0&&x%2===0)?WH:w<-1.35?WD:WA}
-    else if(y>=wt-sandBand){col=hash(x>>2,y>>2)>.75?S[1]:S[0];if(wt-y<3)col=S[1];if(y<wt-sandBand+3&&bay<.5)col=G[2]}
-    else{
-      const n=vn(x,y,b.soilStyle==='arid'?36:56),pd=(x>200&&x<1440)?Math.abs(y-(402+Math.sin(x*.008)*90)):99;
-      if(n>patchThresh+(bay-.5)*.08||pd<8||(pd<11&&bay<.55)){const m=hash(x>>1,y>>1);col=m>.86?D[2]:m<.2?D[0]:D[1];if(b.soilStyle==='arid'&&vn(x,y,9)>.82)col=D[0]}
-      else{const v2=vn(x,y,12),sp=hash(x,y);col=v2<.3?G[1]:G[2];if(b.soilStyle==='steppe'&&Math.sin(y*.045+x*.012)>.45)col=G[3];if(v2<.17)col=G[0];if(sp>.975)col=G[3];else if(sp<.02)col=G[0]}
-    }
-    d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;
-  }
+  paintGround(d,W,H,b,G,D,S,WA,WH,WD,WT,patchThresh,sandBand);
   g.putImageData(id,0,0);
-  const gd=shade(b.ground,-.42),gh=shade(b.tuft,.15),tuftCount=b.soilStyle==='humid'||b.soilStyle==='atlantic'?1250:b.soilStyle==='arid'?360:950;
-  for(let i=0;i<tuftCount;i++){const x=2+R()*(W-4)|0,y=4+R()*(WT[x]-sandBand-18)|0;p(g,x,y,1,3,gd);p(g,x-1,y+1,1,2,gd);p(g,x+1,y+1,1,2,b.tuft);p(g,x,y-1,1,1,gh)}
+  const tuftCount=b.soilStyle==='humid'||b.soilStyle==='atlantic'?1250:b.soilStyle==='arid'?360:950;
+  for(let i=0;i<tuftCount/5;i++){const x=2+R()*(W-14)|0,y=4+R()*(WT[x]-sandBand-24)|0;g.drawImage(tuftSprite(i%3,b),x,y)}
   for(let i=0;i<120;i++){const x=R()*W|0,y=WT[x]-1,h=5+R()*5|0;p(g,x,y-h,1,h,'#2f7a3a');p(g,x+1,y-h+2,1,h-2,'#58b24e')}
   for(let i=0;i<24;i++){const x=40+R()*(W-80)|0,y=WT[x]+18+R()*90|0;disc(g,x,y,8,'#1f6b3d',4);disc(g,x,y,7,'#2f8f50',3);disc(g,x-1,y-1,5,'#52bf5f',2)}
   bakeDecor(g,b,R,WT,sandBand);
@@ -710,7 +790,7 @@ function enterBiome(id){
   }):[];
 
   state.pebbles=spawn(b.soilStyle==='arid'?64:30,i=>({x:90+Math.random()*(W-180),y:100+Math.random()*(H-380),idx:i%4}));
-  state.flowers=spawn(b.soilStyle==='humid'||b.soilStyle==='atlantic'?105:70,i=>{
+  state.flowers=spawn(b.soilStyle==='humid'||b.soilStyle==='atlantic'?150:100,i=>{
     const anchor=i%2===0&&state.trees.length?state.trees[i%state.trees.length]:null;
     const x=anchor?Math.max(80,Math.min(W-80,anchor.x+(Math.random()-.5)*46)):90+Math.random()*(W-180);
     const y=anchor?Math.max(85,Math.min(H-275,anchor.y+8+(Math.random()-.5)*30)):90+Math.random()*(H-365);
