@@ -172,11 +172,11 @@ const SPECIES={
 };
 
 const BIOMES={
-  amazonia:{id:'amazonia',name:'Amazônia',mapPos:[102,115,62,48],desc:'Mata fechada densa em 3 camadas, sumaúmas, sapopemas, cipós, orquídeas, bromélias, helicónias e rio vivo.',ground:'#2f8f46',groundAlt:'#0f3d1e',tuft:'#7fd35a',path:'#9c612b',pathBorder:'#6e421b',water:'#2a8fa0',waterHi:'#5cd2e3',sand:'#d4ba81',treeCrown:'#2f8f46',treeHighlight:'#7fd35a',soilStyle:'humid',flora:['orquidea_tronco','bromelia_epifita','heliconia_touceira','acai_jovem','musgo_verde','embauba_folha'],ambient:['capivara','onca','tucano','arara_comum','preguica_comum','morpho','boto'],brasimons:[SPECIES.averaio,SPECIES.cipo]},
+  amazonia:{id:'amazonia',name:'Amazônia',mapPos:[102,115,62,48],desc:'Mata fechada densa em 3 camadas, sumaúmas, sapopemas, cipós, orquídeas, bromélias, helicónias e rio vivo.',ground:'#2f8f46',groundAlt:'#0f3d1e',tuft:'#7fd35a',path:'#9c612b',pathBorder:'#6e421b',water:'#2a8fa0',waterHi:'#5cd2e3',sand:'#d4ba81',treeCrown:'#2f8f46',treeHighlight:'#7fd35a',soilStyle:'humid',flora:['orquidea_tronco','bromelia_epifita','heliconia_touceira','acai_jovem','musgo_verde','embauba_folha','samambaia','cogumelo_selva','folha_larga'],ambient:['capivara','onca','tucano','arara_comum','preguica_comum','morpho','boto'],brasimons:[SPECIES.averaio,SPECIES.cipo]},
   caatinga:{id:'caatinga',name:'Caatinga',mapPos:[228,136,42,42],desc:'Sertão pedregoso com bacias rachadas de água seca, mandacaru, xique-xique e coroa-de-frade.',ground:'#cca360',groundAlt:'#b08344',tuft:'#989f54',path:'#a86434',pathBorder:'#73401c',water:'#46a2ab',waterHi:'#73ccd4',sand:'#f2dfb0',treeCrown:'#7e894c',treeHighlight:'#b2bf6b',soilStyle:'arid',flora:['mandacaru','xiquexique','coroa_frade','gravata_seco'],ambient:['calango','bode','asa_branca','tatu_comum','cutia'],brasimons:[SPECIES.sal,SPECIES.besouro]},
   cerrado:{id:'cerrado',name:'Cerrado',mapPos:[162,175,45,42],desc:'Savana com áreas de capim alto atravessáveis, cupinzeiros, capim-dourado e lobeira.',ground:'#b8a342',groundAlt:'#9c8832',tuft:'#d4be54',path:'#b56332',pathBorder:'#7d401d',water:'#3b929e',waterHi:'#67c2cf',sand:'#e8c582',treeCrown:'#6d8a37',treeHighlight:'#a6cc56',soilStyle:'savanna',flora:['capim_dourado','lobeira','arbusto_seco','capim_dourado'],ambient:['ema','lobo_comum','tamandua','seriema','tatu_comum'],brasimons:[SPECIES.besouro,SPECIES.sal]},
   pantanal:{id:'pantanal',name:'Pantanal',mapPos:[110,215,32,28],desc:'Várzea com pontos de água interativos, aguapé, vitória-régia, junco e taboa.',ground:'#4f8c56',groundAlt:'#3f7545',tuft:'#72b868',path:'#a07a44',pathBorder:'#755830',water:'#328d9c',waterHi:'#74c6d1',sand:'#e3d09b',treeCrown:'#337343',treeHighlight:'#66ba70',soilStyle:'wetland',flora:['aguape','vitoria_regia','junco','taboa'],ambient:['capivara','jacare_comum','tuiuiu','garca_fauna','lambari','arara_comum','onca'],brasimons:[SPECIES.garca,SPECIES.cipo]},
-  mata:{id:'mata',name:'Mata Atlântica',mapPos:[192,235,44,58],desc:'Floresta húmida bem arborizada com avenca, orquídea-da-mata, taioba e trevo-verde.',ground:'#53963e',groundAlt:'#427d30',tuft:'#76c450',path:'#a5703a',pathBorder:'#754d26',water:'#39a2b3',waterHi:'#68cee0',sand:'#e6cd8e',treeCrown:'#2f7029',treeHighlight:'#6bc248',soilStyle:'atlantic',flora:['avenca','orquidea_mata','taioba','trevo_verde'],ambient:['mico','tucano','cutia','morpho','capivara','preguica_comum'],brasimons:[SPECIES.cipo,SPECIES.garca]},
+  mata:{id:'mata',name:'Mata Atlântica',mapPos:[192,235,44,58],desc:'Floresta húmida bem arborizada com avenca, orquídea-da-mata, taioba e trevo-verde.',ground:'#53963e',groundAlt:'#427d30',tuft:'#76c450',path:'#a5703a',pathBorder:'#754d26',water:'#39a2b3',waterHi:'#68cee0',sand:'#e6cd8e',treeCrown:'#2f7029',treeHighlight:'#6bc248',soilStyle:'atlantic',flora:['avenca','orquidea_mata','taioba','trevo_verde','samambaia'],ambient:['mico','tucano','cutia','morpho','capivara','preguica_comum'],brasimons:[SPECIES.cipo,SPECIES.garca]},
   pampa:{id:'pampa',name:'Pampa',mapPos:[125,268,30,22],desc:'Campos abertos com capim alto atravessável, cercas de estância, margaridas e cardos.',ground:'#7f9a4a',groundAlt:'#6b863c',tuft:'#a9bf5e',path:'#b99a5a',pathBorder:'#886e3e',water:'#3a9bb0',waterHi:'#6ecbe0',sand:'#e0cf9a',treeCrown:'#4d7a34',treeHighlight:'#8ab852',soilStyle:'steppe',flora:['touceira_pampa','margarida_campo','cardo_sul','touceira_pampa'],ambient:['ovelha','cavalo','quero_quero','ema','tatu_comum'],brasimons:[SPECIES.sal,SPECIES.averaio]}
 };
 
@@ -200,9 +200,52 @@ function outlinePx(c,col){
   id.data.set(o);g.putImageData(id,0,0);
 }
 
+/* ==================== PATCH FLORA REALISTA 16-BIT ==================== */
+const GR=['#0f3d1e','#2f8f46','#7fd35a'],DR=['#6b6a2c','#9aa04e','#d2d98a'],FG=['#124a22','#2f9a48','#8fe06a'];
+const Lf=(g,x,y,a,l,w,c,d=0)=>{for(let t=0;t<l;t++){const k=t/l,px=x+Math.cos(a)*t,py=y+Math.sin(a)*t+k*k*d,h=Math.max(.6,Math.sin(Math.min(1,k*1.2)*3)*w*(1-k*.4));p(g,px,py-h,1,h*2+1,c[1]);p(g,px,py-h,1,1,c[2]);p(g,px,py+h,1,1,c[0]);if(t%3===1)p(g,px,py,1,1,c[0])}};
+const Ro=(g,x,y,n,l,w,c,a0=-3,a1=-.14,d=3)=>{for(let k=0;k<n;k++)Lf(g,x,y,a0+(a1-a0)*k/(n-1),l-(k%2)*2,w,c,d)};
+const Fr=(g,x,y,a,l,d,c)=>{for(let t=1;t<l;t++){const k=t/l,px=x+Math.cos(a)*t,py=y+Math.sin(a)*t+k*k*d,s=Math.max(1,Math.round((1-k)*3));p(g,px,py,1,1,c[0]);if(t%2){p(g,px-s,py+1,s,1,c[1]);p(g,px+1,py+1,s,1,c[2])}}};
+const Bl=(g,x,y,h,ln,c,tip)=>{for(let j=0;j<h;j++){const k=j/h,px=x+ln*k*k;p(g,px,y-j,1,1,k>.7?c[2]:c[1]);if(j%3===0)p(g,px-1,y-j,1,1,c[0])}if(tip)p(g,x+ln,y-h-1,2,2,tip)};
+const Fw=(g,x,y,a,b)=>{p(g,x-2,y-1,5,3,a);p(g,x-1,y-2,3,5,a);p(g,x-1,y-1,1,1,'#fff');p(g,x,y,1,2,b)};
+const orq=(g,c1,c2)=>{p(g,7,22,11,2,'#4a2f18');p(g,7,22,11,1,'#7a5230');Lf(g,12,22,-2.3,9,2,GR,2);Lf(g,12,22,-.8,9,2,GR,2);p(g,12,9,1,13,'#2f8f46');[[10,10],[14,12],[11,15],[12,7]].forEach(([x,y])=>Fw(g,x,y,c1,c2))};
+const hel=g=>{Lf(g,8,23,-2.4,13,3,GR,3);Lf(g,17,23,-.7,13,3,GR,3);Lf(g,12,23,-1.57,15,3,GR,2);p(g,12,10,1,13,'#2f8f46');[[12,9],[10,12],[14,13],[11,16]].forEach(([x,y])=>{p(g,x-1,y,4,2,'#ff3b2f');p(g,x-1,y,2,1,'#ff8a70');p(g,x+2,y,1,2,'#ffd23f')})};
+const bro=g=>{Ro(g,12,22,11,12,1.5,GR);disc(g,12,19,3,'#c2281d',2);p(g,11,18,2,1,'#ff7a4a');p(g,12,17,1,1,'#ffe9a3')};
+
+const FLORA={
+  samambaia:(g,i)=>{[-3,-2.6,-2.2,-1.9,-1.25,-.95,-.55,-.15].forEach((a,k)=>Fr(g,13,23,a,11+((k+i)%3)*2,5,FG));p(g,12,22,3,2,'#6e4624')},
+  bromelia:bro,bromelia_epifita:bro,
+  heliconia:hel,heliconia_touceira:g=>{hel(g);Lf(g,5,23,-2.8,9,2,GR,3);Lf(g,20,23,-.35,9,2,GR,3)},
+  orquidea_tronco:g=>orq(g,'#b05cff','#ffe9a3'),
+  orquidea_mata:g=>orq(g,'#ff7ad9','#ffd466'),
+  acai_jovem:(g,i)=>{p(g,12,15,2,8,'#5b3a1e');p(g,12,15,1,8,'#8a5a30');[-2.9,-2.4,-1.9,-1.2,-.7,-.25].forEach(a=>Fr(g,13,15,a,12,7,FG));if(i%2){p(g,12,17,1,1,'#6e2882');p(g,14,17,1,1,'#6e2882');p(g,13,18,1,1,'#8a3aa8')}},
+  musgo_verde:(g,i)=>{const r=rng(i+3);disc(g,12,21,8,'#0f3d1e',3);disc(g,12,20,7,'#2f8f46',3);disc(g,11,19,5,'#58b84a',2);for(let k=0;k<22;k++)p(g,5+r()*14,16+r()*6,1,1,k%3?'#7fd35a':'#0f3d1e');p(g,14,18,1,1,'#ffe9a3')},
+  embauba_folha:g=>{p(g,12,15,1,9,'#6b5a2a');for(let k=0;k<7;k++)Lf(g,12,14,-3.1+k*.45,9,1.8,['#1f6b32','#4dae56','#a9eb86'],1);p(g,12,14,1,1,'#f1f1d0')},
+  cogumelo_selva:g=>{disc(g,12,22,7,'#205424',3);[[8,19,3,'#ffd97d'],[16,20,3,'#ff9442'],[12,15,4,'#e8503a']].forEach(([x,y,r,col])=>{p(g,x,y,2,5,'#f4eddc');p(g,x+1,y,1,5,'#cfc5a8');disc(g,x,y,r,col,2);p(g,x-r+1,y+1,r*2-2,1,'#7a3018');p(g,x-1,y-1,1,1,'#fff');p(g,x+1,y,1,1,'#fff')})},
+  folha_larga:g=>{[-2.5,-1.9,-1.25,-.65].forEach(a=>Lf(g,12,23,a,12,3.5,['#17531f','#3aa655','#9fe38a'],3))},
+  mandacaru:g=>{const c=['#234a28','#4f9444','#a6de78'];p(g,10,6,5,17,c[1]);p(g,10,6,1,17,c[0]);p(g,12,6,1,17,c[2]);p(g,14,6,1,17,c[0]);disc(g,12,6,2,c[1],2);p(g,5,13,5,3,c[1]);p(g,5,9,3,6,c[1]);p(g,5,9,1,6,c[2]);p(g,15,15,5,3,c[1]);p(g,17,11,3,6,c[1]);p(g,19,11,1,6,c[0]);for(let y=8;y<22;y+=3){p(g,9,y,1,1,'#f2ebc2');p(g,15,y+1,1,1,'#f2ebc2')}p(g,11,4,3,2,'#fff4f0')},
+  xiquexique:g=>{[[8,20,4],[14,19,5],[11,15,4],[17,22,3]].forEach(([x,y,r])=>{disc(g,x,y,r,'#296950',r-1);disc(g,x-1,y-1,r-1,'#62b388',Math.max(1,r-2));for(let k=-r+1;k<r;k+=2)p(g,x+k,y-r+1,1,1,'#f2ebc2')})},
+  coroa_frade:g=>{disc(g,12,19,6,'#1f4f2c',5);disc(g,12,19,5,'#4fa04c',4);for(let k=-4;k<=4;k+=2)p(g,12+k,15,1,8-Math.abs(k),'#2b6937');p(g,9,16,2,2,'#a6de78');disc(g,12,13,3,'#ff4d6d',2);p(g,11,12,3,1,'#ffd466');for(let y=15;y<23;y+=3){p(g,7,y,1,1,'#f2ebc2');p(g,17,y,1,1,'#f2ebc2')}},
+  gravata_seco:g=>{Ro(g,12,22,10,11,1.2,DR,-3,-.14,2);disc(g,12,21,2,'#4f4a20',1)},
+  capim_dourado:(g,i)=>{for(let k=0;k<9;k++)Bl(g,5+k*2,23,9+((k*3+i*2)%7),k%2?2:-2,['#6e5a1c','#c0a03a','#f0d56a'],k%3?'#ffd84d':'#fff2a0')},
+  lobeira:g=>{disc(g,12,18,8,'#3f5a25',5);disc(g,11,17,6,'#6f9440',4);disc(g,9,15,3,'#9fc460',2);disc(g,15,19,3,'#8fb050',2);disc(g,14,15,3,'#b5c93c',3);disc(g,13,14,1,'#e8f27a',1);disc(g,8,20,2,'#a8c43a',2)},
+  arbusto_seco:g=>{const r=rng(9);[[-5,-9],[-2,-12],[2,-12],[5,-9],[0,-8]].forEach(([dx,dy])=>{for(let t=0;t<12;t++){const k=t/12;p(g,12+dx*k*1.3,23+dy*k*1.8,1,1,'#4a3a22')}});for(let k=0;k<18;k++)p(g,6+r()*13,8+r()*12,1,1,k%2?'#9aa05a':'#c3ca7a')},
+  aguape:g=>{disc(g,8,20,4,'#1a5c30',3);disc(g,8,19,3,'#58b856',2);disc(g,17,20,4,'#1a5c30',3);disc(g,17,19,3,'#58b856',2);p(g,11,18,3,4,'#8fd16a');p(g,12,6,1,13,'#2f8f50');disc(g,12,8,2,'#c9a0ff',3);p(g,11,9,1,1,'#fff');p(g,12,6,1,1,'#7b4dd6')},
+  vitoria_regia:g=>{disc(g,12,19,10,'#14502a',5);disc(g,12,18,9,'#3ba352',4);disc(g,11,17,6,'#5fcf6a',3);for(let k=0;k<8;k++){const a=k*.785;p(g,12+Math.cos(a)*4,18+Math.sin(a)*2,1,1,'#14502a');p(g,12+Math.cos(a)*7,18+Math.sin(a)*3,1,1,'#14502a')}disc(g,15,15,3,'#ffd0ee',2);p(g,15,14,1,1,'#ffe35a');p(g,14,16,3,1,'#e86aa8')},
+  junco:(g,i)=>{for(let k=0;k<8;k++)Bl(g,5+k*2,23,13+((k*3+i)%8),k%2?1:-1,['#1f5e2a','#2f823c','#5fbf55'],k%3?null:'#b33d24')},
+  taboa:(g,i)=>{for(let k=0;k<6;k++){const h=14+((k+i)%5),x=6+k*3;Bl(g,x,23,h,k%2?1:-1,['#1f5e2a','#3d8c40','#6fc15a']);if(k%2===0){p(g,x,22-h,2,5,'#612e16');p(g,x,22-h,1,5,'#8a4a24')}}},
+  avenca:(g,i)=>{disc(g,12,22,6,'#14401e',2);for(let k=0;k<7;k++){const x=6+k*2,y=14+((k+i)%4);p(g,x,y+2,1,6,'#28221e');disc(g,x,y,2,'#4fb948',2);p(g,x-1,y-1,1,1,'#b6f58a')}},
+  taioba:g=>{p(g,12,14,1,10,'#2b6b34');disc(g,12,13,7,'#17592a',5);disc(g,11,12,6,'#49ba57',4);p(g,12,8,1,9,'#a8eba0');p(g,8,12,4,1,'#2f8f46');p(g,13,12,4,1,'#2f8f46');disc(g,19,20,3,'#3aa655',2)},
+  trevo_verde:g=>{[[12,10],[8,14],[16,14],[12,19],[9,22],[15,22]].forEach(([x,y],k)=>{disc(g,x,y,3,'#2b7a2a',2);disc(g,x,y-1,2,'#6ad158',1);p(g,x-1,y,3,1,'#d8f5d0')});p(g,12,13,1,6,'#2b7a2a')},
+  touceira_pampa:(g,i)=>{for(let k=0;k<11;k++)Bl(g,6+k*1.4,23,12+((k*5+i)%8),(k-5)*.7,['#6c8030','#98ae48','#cfe07a'],k%2?'#e8dcfa':'#f6eec0')},
+  margarida_campo:g=>{Lf(g,12,23,-2.4,7,1.4,GR,2);Lf(g,12,23,-.7,7,1.4,GR,2);[[8,13],[16,12],[12,9]].forEach(([x,y])=>{p(g,x,y,1,23-y,'#4d8a36');p(g,x-2,y,5,1,'#fff');p(g,x,y-2,1,5,'#fff');p(g,x-1,y-1,3,3,'#fff');p(g,x,y,1,1,'#ffd23f')})},
+  cardo_sul:g=>{Lf(g,12,23,-2.6,9,1.6,['#2b4a2a','#5f8a48','#a6c98a'],3);Lf(g,12,23,-.55,9,1.6,['#2b4a2a','#5f8a48','#a6c98a'],3);p(g,12,12,1,11,'#4d6b38');disc(g,12,10,3,'#bd66ff',3);p(g,10,8,5,1,'#e8c4ff');p(g,10,13,5,1,'#4d6b38');p(g,9,15,1,1,'#a6c98a');p(g,15,17,1,1,'#a6c98a')}
+};
+const NO_OUT=new Set(['capim_dourado','junco','taboa','touceira_pampa','margarida_campo']);
+function floraSprite(kind,i){return getCache(floraCache,'f3'+kind+i,()=>{const[c,g]=cv(26,26);(FLORA[kind]||FLORA.margarida_campo)(g,i);if(!NO_OUT.has(kind))outlinePx(c,'#0c1f10');return c})}
+
 const im=new Image();im.onload=()=>{CUSTOM.mapa=im;drawBrazilMap()};im.src='./Mapa.png';
 
-const SAVE_KEY='brasimon_v23_amazonia_lean';
+const SAVE_KEY='brasimon_v24_flora_lean';
 let saveState={guardians:[],charType:'male'};
 try{saveState={guardians:[],charType:'male',...(JSON.parse(localStorage.getItem(SAVE_KEY))||{})}}catch(e){}
 const persistSave=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveState))}catch(e){}};
@@ -440,45 +483,94 @@ const TREES={
 };
 const treeSprite=(b,t)=>{const v=t.giant?'g':(Math.abs((t.x*7+t.y*13)|0)%3),T=TREES[b.id];return getCache(spriteCache,'tv3'+b.id+v,()=>makeTree(b,v==='g'?T.big:T.small[v],v==='g'?7:3+v))};
 
+/* ==================== PATCH ÁRVORES REALISTAS 16-BIT ==================== */
+const clump=(g,x,y,rx,ry,c,R)=>{
+  disc(g,x,y,rx+1,c[0],ry+1);disc(g,x,y,rx,c[1],ry);
+  disc(g,x-1,y-1,Math.max(1,rx-2),c[2],Math.max(1,ry-2));
+  disc(g,x-2,y-3,Math.max(1,(rx*.5)|0),c[3],Math.max(1,(ry*.45)|0));
+  for(let k=0;k<rx*1.6;k++){
+    const a=R()*6.28,d=R()*.85,px=x+Math.cos(a)*rx*d,py=y+Math.sin(a)*ry*d,up=py<y-ry*.15;
+    p(g,px,py,2,1,up?c[3]:c[0]);if(up&&k%3===0)p(g,px+1,py-1,1,1,c[3]);
+  }
+  for(let k=-rx+2;k<rx-1;k+=2)if(R()<.6)p(g,x+k,y+ry-1,2,1,c[0]);
+};
+
 function makeTree(b,o,seed){
   const rad=o.rad||0,len=o.len||0,th=o.th,tw=o.tw,W=2*Math.max(rad+14,len+14,32),H=th+Math.max(rad+18,len+12,36)+14,R=rng(seed),cx=W>>1,base=H-7,cy=base-th;
-  const[tc,tg]=cv(W,H),[cc,cg]=cv(W,H),dk=shade(b.treeCrown,-.48),sh=shade(b.treeCrown,-.22),bark=['#3b2212','#6e4526','#a87744'];
+  const[tc,tg]=cv(W,H),[cc,cg]=cv(W,H),isAmz=b.id==='amazonia',isWet=isAmz||b.id==='mata'||b.id==='pantanal';
+  const dk=shade(b.treeCrown,-.48),sh=shade(b.treeCrown,-.22),bark=['#3b2212','#6e4526','#a87744'],ax=cx+(o.lean||0);
+
   if(o.crown==='cactus'){
-    p(tg,cx-tw/2,cy,tw,th,'#4b8f42');p(tg,cx-tw/2,cy,2,th,'#a3db76');p(tg,cx+tw/2-2,cy,2,th,'#214726');p(tg,cx-1,cy+2,2,th-4,'#6eb556');
-    [[-1,.58],[1,.42]].forEach(([s,y])=>{const x0=cx+s*tw/2,yy=base-th*y;p(tg,s<0?x0-13:x0,yy,13,4,'#4b8f42');p(tg,s<0?x0-13:x0+9,yy-17,4,21,'#4b8f42');p(tg,s<0?x0-12:x0+10,yy-16,1,18,'#a3db76')});
+    const c=['#1d3d22','#4b8f42','#8fcf6a','#c6f09a'],sp='#f2ebc2';
+    const col=(x0,w,y0,h)=>{
+      p(tg,x0,y0,w,h,c[1]);p(tg,x0+1,y0-1,w-2,1,c[1]);p(tg,x0,y0,1,h,c[3]);p(tg,x0+1,y0,1,h,c[2]);p(tg,x0+w-2,y0,2,h,c[0]);
+      for(let r=3;r<w-3;r+=3)p(tg,x0+r,y0,1,h,c[0]);
+      for(let y=y0+2;y<y0+h;y+=3){p(tg,x0-1,y,1,1,sp);p(tg,x0+w,y+1,1,1,sp)}
+    };
+    col(cx-(tw>>1),tw,cy,th);
+    [[-1,.58],[1,.42]].forEach(([s,y])=>{
+      const x0=cx+s*(tw>>1),yy=(base-th*y)|0;
+      p(tg,s<0?x0-13:x0,yy,13,4,c[1]);p(tg,s<0?x0-13:x0,yy,13,1,c[3]);p(tg,s<0?x0-13:x0,yy+3,13,1,c[0]);
+      col(s<0?x0-13:x0+9,4,yy-17,21);
+    });
+    if(seed%2){disc(tg,cx,cy-1,2,'#ff5d8f',1);p(tg,cx,cy-2,1,1,'#ffe9a3')}
     outlinePx(tc,'#14210f');return{trunk:tc,canopy:cc,W,H,base,cy,rad:10};
   }
+
+  const edge=(tw+7)/2;
   for(let y=0;y<th;y++){
-    const flare=y>th-14?((y-(th-14))*.55)|0:0,w=tw+flare,x=cx+Math.round((o.lean||0)*(1-y/th));
-    p(tg,x-w/2,cy+y,w,1,bark[1]);p(tg,x-w/2,cy+y,2,1,bark[2]);p(tg,x+w/2-2,cy+y,2,1,bark[0]);
-    if(hash(y,seed)>.65)p(tg,x-w/2+3,cy+y,2,1,bark[0]);
+    const fl=y>th-14?((y-(th-14))*.55)|0:0,w=tw+fl,bend=o.crown==='umbrella'?Math.round(Math.sin(y*.22+seed)*2):0,x=cx+Math.round((o.lean||0)*(1-y/th))+bend,hh=hash(y,seed);
+    p(tg,x-w/2,cy+y,w,1,bark[1]);
+    p(tg,x-w/2,cy+y,Math.max(1,(w*.25)|0),1,bark[2]);
+    p(tg,x+w/2-Math.max(2,(w*.3)|0),cy+y,Math.max(2,(w*.3)|0),1,bark[0]);
+    if(hh>.6)p(tg,x-w/2+2+((hh*w*.5)|0),cy+y,1,2,bark[0]);
+    if(hash(y+99,seed)>.9)p(tg,x-w/2+1,cy+y,2,1,bark[2]);
+    if(o.crown==='palm'&&y%4===0)p(tg,x-w/2,cy+y,w,1,bark[0]);
+    if(isWet&&o.crown!=='palm'&&hash(y,seed+5)>.86)p(tg,x-w/2,cy+y,3,2,'#3f8a34');
   }
-  if(b.id==='amazonia'&&o.crown==='samauma'){
-    [[-13,12,4],[-9,16,3],[9,16,3],[13,12,4]].forEach(([dx,h,w])=>{p(tg,cx+dx,base-h,w,h,bark[1]);p(tg,cx+dx,base-h,1,h,bark[2]);p(tg,cx+dx+w-1,base-h,1,h,bark[0])});
+  if(isAmz&&o.crown==='samauma'){
+    [-1,1].forEach(s=>{for(let j=0;j<16;j++){
+      const ext=Math.round(11*Math.pow(1-j/16,1.8)),y=base-1-j;
+      if(s<0){p(tg,cx-edge-ext+1,y,ext+1,1,bark[1]);p(tg,cx-edge-ext+1,y,1,1,bark[2])}
+      else p(tg,cx+edge-1,y,ext+1,1,bark[0]);
+    }});
+  }else if(th>=40){
+    [-1,1].forEach(s=>{for(let k=0;k<5;k++)p(tg,s<0?cx-edge-k+1:cx+edge+k-2,base-5+k,2,1,bark[s<0?1:0])});
+  }
+  if(o.crown!=='palm'){
+    const bl=Math.max(6,(rad*.4)|0);
+    [-1,1].forEach(s=>{for(let t=0;t<bl;t++){p(tg,ax+s*t*.9,cy-t*.55,2,2,bark[1]);p(tg,ax+s*t*.9,cy-t*.55,2,1,bark[s<0?2:0])}});
   }
   outlinePx(tc,'#1a1008');
-  const ax=cx+(o.lean||0);
+
+  const C4=isAmz?['#0c2f17','#1d6b30','#2f8f46','#8fe06a']:[dk,sh,b.treeCrown,b.treeHighlight];
+
   if(o.crown==='palm'){
     const nf=o.nf||7,fd=shade(b.treeCrown,-.54),A=Array.from({length:nf},(_,i)=>-3.05+i*(2.95/(nf-1)));
-    [0,1].forEach(pass=>A.forEach(a=>{for(let t=0;t<len;t++){const k=t/len,x=ax+Math.cos(a)*t,y=cy+Math.sin(a)*t+k*k*len*.55,wd=Math.max(1,Math.round(Math.sin(k*Math.PI)*len*.17+1));if(!pass)p(cg,x-1,y-wd-1,4,wd*2+2,fd);else if(t%3!==2){p(cg,x,y-wd,2,wd*2,b.treeCrown);p(cg,x,y-wd,2,1,b.treeHighlight)}}}));
-    disc(cg,ax,cy+1,3,'#6e4727',3);
+    A.forEach(a=>{for(let t=0;t<len;t++){
+      const k=t/len,x=ax+Math.cos(a)*t,y=cy+Math.sin(a)*t+k*k*len*.55,s=Math.max(1,Math.round(Math.sin(k*Math.PI)*len*.2+1));
+      p(cg,x,y,1,1,fd);
+      if(t%2===0){p(cg,x-1,y,1,s,b.treeCrown);p(cg,x+1,y,1,s,sh);p(cg,x-1,y,1,1,b.treeHighlight);p(cg,x+1,y+s-1,1,1,fd)}
+    }});
+    disc(cg,ax,cy+1,3,'#6e4727',3);p(cg,ax-1,cy,1,1,'#a87744');
+    if(isAmz||b.id==='pantanal'){p(cg,ax-2,cy+3,2,2,'#c98a3a');p(cg,ax+1,cy+3,2,2,'#a86a1f')}
   }else if(o.crown==='umbrella'){
     const ry=((rad*.28)|0)+2,rx=(rad*.5)|0,pts=Array.from({length:5},(_,i)=>[(ax-rad+i*rad/2)|0,cy-3-Math.abs(i-2)*2]);
-    pts.forEach(([x,y])=>disc(cg,x,y,rx+1,dk,ry+1));pts.forEach(([x,y])=>disc(cg,x,y,rx,sh,ry));pts.forEach(([x,y])=>disc(cg,x,y-1,rx-1,b.treeCrown,ry-1));pts.forEach(([x,y])=>disc(cg,x-2,y-2,(rx*.5)|0||1,b.treeHighlight,(ry*.5)|0||1));
+    pts.forEach(([x,y])=>clump(cg,x,y,rx,ry,C4,R));
   }else{
-    const top=cy-(th>50?10:5),isAmz=b.id==='amazonia';
-    spawn(rad>22?12:8,i=>{const a=i/8*6.28+R(),dd=i?rad*.82*(.38+R()*.55):0;return[(ax+Math.cos(a)*dd)|0,(top+Math.sin(a)*dd*.72)|0,(rad*(.62+R()*.36))|0]})
-      .forEach(([x,y,r])=>{
-        disc(cg,x,y,r+1,isAmz?'#0f3d1e':dk);
-        disc(cg,x,y,r,isAmz?'#2f8f46':sh);
-        disc(cg,x-1,y-2,Math.max(1,r-2),isAmz?'#2f8f46':b.treeCrown);
-        disc(cg,x-3,y-4,Math.max(1,(r*.5)|0),isAmz?'#7fd35a':b.treeHighlight);
-      });
+    const top=cy-(th>50?10:5);
+    const bl=spawn(rad>22?12:8,i=>{const a=i/8*6.28+R(),dd=i?rad*.82*(.38+R()*.55):0;return[(ax+Math.cos(a)*dd)|0,(top+Math.sin(a)*dd*.72)|0,(rad*(.62+R()*.36))|0]});
+    bl.sort((a,c)=>a[1]-c[1]).forEach(([x,y,r])=>clump(cg,x,y,r,Math.max(1,(r*.8)|0),C4,R));
     if(isAmz){
-      [-14,-7,7,14].forEach((lx,idx)=>{const drop=10+((idx*5+seed*3)%11),x0=(ax+lx)|0,y0=(top+2)|0;p(cg,x0,y0,1,drop,'#2b6e34');p(cg,x0,y0+drop,1,2,'#7fd35a')});
+      bl.slice(0,3).forEach(([x,y,r],i)=>{const bx=x+((i-1)*r*.4|0),by=y+((r*.3)|0);p(cg,bx-2,by,1,2,'#7fd35a');p(cg,bx+2,by,1,2,'#7fd35a');p(cg,bx-1,by-1,3,2,'#2f8f46');p(cg,bx,by,1,1,'#ff4f3d')});
+      [-14,-7,7,14].forEach((lx,idx)=>{const drop=10+((idx*5+seed*3)%11),x0=(ax+lx)|0,y0=(top+2)|0;p(cg,x0,y0,1,drop,'#2b6e34');for(let k=3;k<drop;k+=4)p(cg,x0+(k%8?1:-2),y0+k,2,1,'#5fbf55');p(cg,x0,y0+drop,1,2,'#7fd35a')});
+    }
+    if(seed%2&&(isAmz||b.id==='mata')){
+      const fc=['#ffd84d','#ff7ab0','#ffffff'][(seed>>1)%3];
+      for(let k=0;k<14;k++){const[x,y,r]=bl[k%bl.length];p(cg,x+(R()-.5)*r*1.4,y-r*.4+R()*r*.5,2,2,fc)}
     }
   }
-  outlinePx(cc,b.id==='amazonia'?'#0c1f10':'#10200c');
+  outlinePx(cc,isAmz?'#0c1f10':'#10200c');
   return{trunk:tc,canopy:cc,W,H,base,cy,rad:rad+8};
 }
 
@@ -533,39 +625,6 @@ function makeTallGrassPatch(w,h,biomeId,seed){
   });
 }
 
-const FLORA={
-  samambaia:(g,i)=>{disc(g,13,22,8,'#133d1d',3);[-3.0,-2.58,-.52,-.12].forEach((a,idx)=>{const l=11+((idx+i)%2)*2;for(let t=0;t<l;t++){const k=t/l;p(g,13+Math.cos(a)*t,22+Math.sin(a)*t*.88+k*k*4,2,2,k>.55?'#7fd35a':'#2f8f46')}});[-2.35,-1.9,-1.45,-1.0].forEach((a,idx)=>{const l=13+((idx+i)%3)*2;for(let t=0;t<l;t++){const k=t/l;p(g,13+Math.cos(a)*t,22+Math.sin(a)*t+k*k*3.5,2,2,k>.58?'#ffe9a3':'#2f8f46')}});disc(g,13,21,3,'#6e4624',2)},
-  bromelia:g=>{disc(g,12,21,6,'#0f3d1e',3);for(let a=-2.75;a<=-.35;a+=.25)for(let t=2;t<11;t++)p(g,12+Math.cos(a)*t,19+Math.sin(a)*t*1.1,2,2,t>6?'#7fd35a':'#2f8f46');disc(g,12,19,3,'#ff4f3d',3);p(g,12,17,2,1,'#ffe9a3')},
-  heliconia:g=>{disc(g,12,22,6,'#0f3d1e',3);p(g,8,12,2,10,'#2f8f46');p(g,15,13,2,9,'#7fd35a');p(g,12,10,2,12,'#2f8f46');[[12,8],[10,11],[14,12],[11,15]].forEach(([x,y])=>{p(g,x,y,3,2,'#ff4a38');p(g,x+2,y,1,1,'#ffe9a3')})},
-  orquidea_tronco:g=>{disc(g,12,21,5,'#0f3d1e',3);p(g,12,11,1,10,'#2f8f46');disc(g,9,11,3,'#9b4dff',2);disc(g,15,12,3,'#c77dff',2);disc(g,12,9,2,'#ffe9a3',2)},
-  bromelia_epifita:g=>{disc(g,12,21,6,'#0f3d1e',3);for(let a=-2.7;a<=-.4;a+=.3)for(let t=2;t<10;t++)p(g,12+Math.cos(a)*t,19+Math.sin(a)*t,2,2,t>6?'#7fd35a':'#2f8f46');disc(g,12,18,3,'#ff5a2a',2);p(g,12,16,2,1,'#ffe9a3')},
-  heliconia_touceira:g=>{disc(g,12,22,7,'#0f3d1e',3);p(g,8,12,2,10,'#2f8f46');p(g,15,12,2,10,'#7fd35a');p(g,12,9,2,13,'#2f8f46');[[12,8],[9,11],[15,11],[11,14]].forEach(([x,y])=>{p(g,x,y,3,2,'#ff3b2f');p(g,x+1,y,1,1,'#ffe9a3')})},
-  acai_jovem:(g,i)=>{for(let k=0;k<6;k++){const a=-2.8+k*.44;for(let t=0;t<12;t++){const x=12+Math.cos(a)*t,y=21+Math.sin(a)*t*.9+t*t*.04;p(g,x,y,2,2,t>7?'#7fd35a':'#2f8f46')}}p(g,12,19,2,3,'#4a2b16');if(i%2)p(g,10,18,2,2,'#6e2882')},
-  musgo_verde:g=>{disc(g,12,21,7,'#0f3d1e',3);disc(g,11,20,5,'#2f8f46',2);disc(g,13,19,3,'#7fd35a',2);p(g,9,19,1,1,'#ffe9a3')},
-  embauba_folha:g=>{disc(g,12,16,7,'#0f3d1e',5);disc(g,11,15,6,'#2f8f46',4);disc(g,10,14,4,'#7fd35a',3);p(g,12,16,1,6,'#59381d');p(g,12,15,4,1,'#ffe9a3')},
-  cogumelo_selva:g=>{disc(g,12,22,6,'#205424',3);[[9,18,3,'#ffd97d'],[15,19,3,'#ff9442'],[12,15,3,'#fff0b3']].forEach(([x,y,r,col])=>{p(g,x,y,2,4,'#f7f2e4');disc(g,x,y,r,col,2);p(g,x-1,y-1,1,1,'#fff')})},
-  folha_larga:g=>{[[-6,6],[6,6],[-3,12],[4,13]].forEach(([dx,dy],k)=>{disc(g,12+dx,22-dy,6,'#174722',3);disc(g,12+dx,22-dy,4,k%2?'#329956':'#45b865',2);p(g,9+dx,22-dy,6,1,'#b8f7a6')})},
-  mandacaru:g=>{p(g,10,7,4,15,'#4f9444');p(g,10,7,2,15,'#a6de78');p(g,13,7,1,15,'#234a28');p(g,5,12,5,3,'#4f9444');p(g,5,8,3,6,'#4f9444');p(g,14,14,5,3,'#4f9444');p(g,16,10,3,5,'#4f9444')},
-  xiquexique:g=>{[[8,20],[14,19],[11,16],[16,22]].forEach(([x,y])=>{disc(g,x,y,4,'#296950',3);disc(g,x-1,y-1,3,'#62b388',2);p(g,x-2,y-2,1,1,'#f2ebc2')})},
-  coroa_frade:g=>{disc(g,12,19,6,'#2b6937',4);disc(g,11,18,5,'#5fa852',3);disc(g,12,13,3,'#ff4d6d',3);p(g,11,12,2,1,'#ffd466')},
-  gravata_seco:g=>{for(let k=0;k<8;k++){const a=-2.85+k*.29;for(let t=1;t<10;t++)p(g,12+Math.cos(a)*t,21+Math.sin(a)*t,2,1,t>6?'#e0bc63':'#829148')}},
-  capim_dourado:(g,i)=>{for(let k=0;k<7;k++){const x=6+k*2,h=9+((k*3+i*2)%6);p(g,x,22-h,1,h,'#b08e2a');p(g,x,22-h-2,2,2,'#ffd84d')}},
-  lobeira:g=>{disc(g,12,17,7,'#597336',4);disc(g,11,16,5,'#89ab50',3);disc(g,9,17,2,'#e3a226',2);disc(g,14,15,2,'#b3d66b',2)},
-  arbusto_seco:g=>{disc(g,12,17,7,'#576132',4);disc(g,11,16,6,'#859152',3);disc(g,9,14,3,'#b2bf6d',2)},
-  aguape:g=>{disc(g,12,19,6,'#2b8f50',3);disc(g,12,19,5,'#60bd53',2);p(g,12,10,1,9,'#2b8f50');disc(g,12,9,3,'#d9b3ff',3)},
-  vitoria_regia:g=>{disc(g,12,19,7,'#1a5c30',4);disc(g,12,19,6,'#3ba352',3);p(g,12,19,7,1,'#2a8fa0');disc(g,10,18,2,'#ffbae0',2)},
-  junco:(g,i)=>{for(let k=0;k<6;k++){const x=6+k*3,h=12+((k*3+i)%7);p(g,x,22-h,1,h,'#2f823c');if(k%2)p(g,x,22-h-3,2,4,'#b33d24')}},
-  taboa:(g,i)=>{for(let k=0;k<5;k++){const x=7+k*3,h=14+((k+i)%4);p(g,x,22-h,1,h,'#3d8c40');p(g,x,22-h-2,2,5,'#612e16')}},
-  avenca:(g,i)=>{disc(g,12,21,6,'#1c5727',3);for(let k=0;k<7;k++){const x=6+k*2,y=14+((k+i)%4);disc(g,x,y,2,'#60cf59',2);p(g,x,y+2,1,4,'#28221e')}},
-  orquidea_mata:g=>{disc(g,12,21,5,'#205c29',3);p(g,12,11,1,10,'#2e8238');disc(g,10,11,3,'#f773ff',2);disc(g,15,13,3,'#ff8ca8',2);p(g,12,10,2,2,'#ffd466')},
-  taioba:g=>{disc(g,11,17,6,'#1f632e',4);disc(g,10,16,5,'#49ba57',3);p(g,7,16,7,1,'#b2f7a6')},
-  trevo_verde:g=>{[[-4,-4],[4,-4],[-4,3],[4,3]].forEach(([dx,dy])=>{disc(g,12+dx,15+dy,4,'#2b7a2a',3);disc(g,12+dx,14+dy,3,'#6ad158',2)});[[10,13],[14,17],[12,20]].forEach(([x,y])=>disc(g,x,y,1,'#ffd466',1))},
-  touceira_pampa:(g,i)=>{for(let k=0;k<7;k++){const a=(k-3)*.36;for(let t=0;t<12;t++){const x=12+Math.sin(a)*t,y=22-Math.cos(a)*t+t*t*.03;p(g,x,y,1,2,k%2?'#82993d':'#b0c456');if(t===11)p(g,x,y-1,2,2,'#e0d1fa')}}},
-  margarida_campo:(g,i)=>{disc(g,12,21,5,'#5e7a34',2);[[9,15],[15,14],[12,12]].forEach(([x,y])=>{p(g,x,y,1,6,'#4d8a36');disc(g,x,y,2,'#ffffff',2);p(g,x,y,1,1,'#ffd466')})},
-  cardo_sul:g=>{disc(g,12,20,5,'#4d6b38',3);p(g,12,11,1,9,'#638545');disc(g,12,10,3,'#bd66ff',3);p(g,11,9,2,1,'#e8c4ff')}
-};
-const FL_OUT=new Set(['samambaia','bromelia','heliconia','orquidea_tronco','bromelia_epifita','heliconia_touceira','acai_jovem','musgo_verde','embauba_folha','cogumelo_selva','folha_larga','mandacaru','xiquexique','coroa_frade','gravata_seco','lobeira','arbusto_seco','aguape','vitoria_regia','avenca','orquidea_mata','taioba','trevo_verde','cardo_sul']);
-function floraSprite(kind,i,color){return getCache(floraCache,'f2'+kind+i+color,()=>{const[c,g]=cv(26,26);(FLORA[kind]||FLORA.margarida_campo)(g,i,color);if(FL_OUT.has(kind))outlinePx(c,kind.includes('orquidea')||kind.includes('bromelia')||kind.includes('heliconia')||kind.includes('acai')||kind.includes('musgo')||kind.includes('embauba')?'#0c1f10':'#12210f');return c})}
 const fruitSprite=()=>getCache(spriteCache,'fruit',()=>{const[c,g]=cv(14,14);disc(g,7,9,4,'#6b3f1d',4);disc(g,6,8,3,'#a0642e',3);p(g,5,6,2,2,'#c98b4c');p(g,7,2,2,3,'#3f7d2a');p(g,8,3,3,2,'#5fb04a');outlinePx(c,'#1a0e08');return c});
 const pebbleSprite=(i,arid)=>getCache(spriteCache,(arid?'pa':'peb')+i,()=>{const[c,g]=cv(12,10),r=3+i%2;disc(g,6,6,r,arid?'#945630':'#6d757c',r-1);disc(g,5,5,r-1,arid?'#cf8e5a':'#a8b0b8',Math.max(1,r-2));outlinePx(c,'#1a1a1a');return c});
 
@@ -718,7 +777,7 @@ function enterBiome(id){
       const x=anc?Math.max(75,Math.min(W-75,anc.x+(R()-.5)*44)):80+R()*(W-160),y=anc?Math.max(75,Math.min(H-225,anc.y+6+(R()-.5)*28)):80+R()*(H-295);
       const n=vn(x*.7,y*.7,70),rb=nearRiver(x)-y>=0&&nearRiver(x)-y<=125;
       if((n<.36&&!rb)||nearPath(x,y,18))continue;
-      fl.push({x,y,kind:rb&&k%3===0?(k%2?'acai_jovem':'musgo_verde'):b.flora[(k+((n*20)|0))%b.flora.length],idx:k%6,color:['#ff3b2f','#9b4dff','#ffe9a3'][k%3]});
+      fl.push({x,y,kind:rb&&k%3===0?(k%2?'acai_jovem':'musgo_verde'):b.flora[(k+((n*20)|0))%b.flora.length],idx:k%6});
     }
     state.flowers=fl;
   }else{
@@ -726,7 +785,7 @@ function enterBiome(id){
       const anchor=i%2===0&&state.trees.length?state.trees[i%state.trees.length]:null;
       const x=anchor?Math.max(80,Math.min(W-80,anchor.x+(Math.random()-.5)*46)):90+Math.random()*(W-180);
       const y=anchor?Math.max(85,Math.min(H-295,anchor.y+8+(Math.random()-.5)*30)):90+Math.random()*(H-385);
-      return{x,y,kind:b.flora[i%b.flora.length],idx:i%6,color:['#ff6b8b','#ffd166','#c77dff'][i%3]};
+      return{x,y,kind:b.flora[i%b.flora.length],idx:i%6};
     });
   }
   state.riverFlora=spawn(isAmz?36:id==='pantanal'?44:20,i=>{const x=90+(isAmz?R():Math.random())*(W-180);return{x,y:waterTop(x)+10+(isAmz?R():Math.random())*120,phase:(isAmz?R():Math.random())*6.28}});
@@ -958,7 +1017,7 @@ function render(){
 
   state.riverFlora.forEach(rf=>{if(inView(rf.x,rf.y,cx,cy,24)){const sw=Math.sin(T*2.2+rf.phase)*1.5|0;disc(ctx,(rf.x|0)+sw,rf.y|0,8,b.id==='amazonia'?'#0f3d1e':'#2f8f50',5);disc(ctx,(rf.x|0)+sw,rf.y|0,6,b.id==='amazonia'?'#2f8f46':'#47b36b',3);p(ctx,(rf.x|0)+sw,(rf.y-3)|0,2,2,b.id==='amazonia'?'#ff6b8b':'#fff59d')}});
   state.pebbles.forEach(r=>inView(r.x,r.y,cx,cy,12)&&ctx.drawImage(pebbleSprite(r.idx,b.soilStyle==='arid'),r.x|0,r.y|0));
-  state.flowers.forEach(fl=>inView(fl.x,fl.y,cx,cy,24)&&ctx.drawImage(floraSprite(fl.kind,fl.idx,fl.color),(fl.x-12+(Math.sin(T*2+fl.x*.05)>.35?1:0))|0,(fl.y-22)|0));
+  state.flowers.forEach(fl=>inView(fl.x,fl.y,cx,cy,24)&&ctx.drawImage(floraSprite(fl.kind,fl.idx),(fl.x-12+(Math.sin(T*2+fl.x*.05)>.35?1:0))|0,(fl.y-22)|0));
   state.fruits.forEach(f=>{if(!f.collected&&inView(f.x,f.y,cx,cy,20)){shadow(f.x|0,f.y+4,8);ctx.drawImage(fruitSprite(),(f.x-7)|0,(f.y-12+Math.sin(T*3+f.x)*1.5)|0)}});
 
   const dr=[];
