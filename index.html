@@ -77,7 +77,6 @@ html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:n
       <div class="bar-row"><span>Elo</span><div class="bar-bg"><div id="barBond" class="bar-fill" style="background:#5ec8f8;width:20%"></div></div><span id="txtBond">20%</span></div>
       <div class="bar-row"><span>Fôlego</span><div class="bar-bg"><div id="barEnergy" class="bar-fill" style="background:#ffd166;width:100%"></div></div><span id="txtEnergy">100%</span></div>
     </div>
-    <div id="hudAssetCount" style="margin-top:3px;font-size:.65rem;color:#a5e683">Sprites PNG: 0/11</div>
   </div>
   <div class="hud-panel" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
     <button class="btn" id="btnCamp">🔥 Acampamento</button>
@@ -110,23 +109,21 @@ html,body{background:#0c120e;color:#f4efe2;overflow:hidden;overscroll-behavior:n
 <script>
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('gameCanvas'),ctx=canvas.getContext('2d'),mapCanvas=$('mapCanvas'),mctx=mapCanvas.getContext('2d');
-let SCALE=2,loadedPng=0,selectedBiomeId='amazonia',hoverBiomeId=null,lastTime=performance.now();
+let SCALE=2,selectedBiomeId='amazonia',hoverBiomeId=null,lastTime=performance.now();
 const resizeCanvas=()=>{SCALE=Math.max(1.5,Math.min(3,Math.round(Math.min(innerWidth,innerHeight)/280)));canvas.width=Math.ceil(innerWidth/SCALE);canvas.height=Math.ceil(innerHeight/SCALE)};
 addEventListener('resize',resizeCanvas);resizeCanvas();
 const logToast=m=>$('toastLog').textContent=m;
 
-const ASSETS={
-  mapa:'./Mapa.png',cipo:'./Preguiça cipó.png',garca:'./Garça junco.png',sal:'./Raposa de sal.png',
-  besouro:'./Besouro de aço.png',averaio:'./Ave raio.png',chars:'./Referência de personagens.png',
-  vazio:'./Vazio básico.png',veg:'./Vegetação1.png',minerios:'./Minérios.png',animais:'./Referência para animais.png'
-};
+/* Imagens de cenário/personagens opcionais; Brasimons são 100% gerados no código */
+const ASSETS={mapa:'./Mapa.png',chars:'./Referência de personagens.png'};
+const CUSTOM={},spriteCache=new Map(),isolatedCache=new Map(),biomeBakeCache=new Map(),animalCache=new Map(),floraCache=new Map();
 
 const SPECIES={
-  cipo:{id:'cipo',name:'Guardião de Cipó',role:'Defesa / Vegetal',colors:['#6e4d32','#3f8f3b','#ff7b39','#1e331b'],stages:['Broto-Preguiça','Guardião de Cipó','Colosso Bromélia'],desc:'Preguiça arborícola com bromélia-tanque nas costas.',baseStats:{hp:38,atk:9,def:13,spd:6},skill:'Chicote de Raiz',skillColor:'#7cf59b'},
-  garca:{id:'garca',name:'Garça-Junco',role:'Precisão / Anfíbio',colors:['#c9d6d4','#54a676','#e5c6ff','#2c3836'],stages:['Pluma-Junco','Garça-Junco','Sentinela Aguapé'],desc:'Ave pernalta de junco e aguapé com bico em lança.',baseStats:{hp:32,atk:12,def:8,spd:13},skill:'Estocada de Junco',skillColor:'#95f9c3'},
-  sal:{id:'sal',name:'Espectro de Sal',role:'Mágico / Cristal',colors:['#85d4f2','#e3f8ff','#3d85a8','#1d3947'],stages:['Quartzo-Guará','Espectro de Sal','Miragem Cristalina'],desc:'Lobo-guará translúcido de cristais de sal-gema.',baseStats:{hp:31,atk:13,def:8,spd:13},skill:'Prisma Solar',skillColor:'#9be7ff'},
-  besouro:{id:'besouro',name:'Besouro de Aço',role:'Força / Minério',colors:['#635140','#ab8549','#ff4757','#261e17'],stages:['Engrenagem-Larva','Besouro de Aço','Titã Ferrífero'],desc:'Inseto blindado de minério de ferro.',baseStats:{hp:37,atk:13,def:12,spd:6},skill:'Prensa de Minério',skillColor:'#ff7b6b'},
-  averaio:{id:'averaio',name:'Ave-Raio',role:'Ataque / Tempestade',colors:['#388eff','#ffd166','#ffffff','#142d59'],stages:['Faísca-Arara','Ave-Raio','Tempestade Soberana'],desc:'Ave elétrica de penas azuis e douradas.',baseStats:{hp:31,atk:14,def:7,spd:14},skill:'Descarga Amazônica',skillColor:'#70d6ff'}
+  cipo:{id:'cipo',name:'Guardião de Cipó',role:'Defesa / Vegetal',colors:['#5a3b20','#996b3d','#ff7b39','#2d8a39'],stages:['Broto-Preguiça','Guardião de Cipó','Colosso Bromélia'],desc:'Preguiça arborícola com bromélia-tanque e cipós nas costas.',baseStats:{hp:38,atk:9,def:13,spd:6},skill:'Chicote de Raiz',skillColor:'#7cf59b'},
+  garca:{id:'garca',name:'Garça-Junco',role:'Precisão / Anfíbio',colors:['#89a69d','#dce8e4','#e5c6ff','#48b878'],stages:['Pluma-Junco','Garça-Junco','Sentinela Aguapé'],desc:'Ave pernalta de junco e aguapé com bico em lança.',baseStats:{hp:32,atk:12,def:8,spd:13},skill:'Estocada de Junco',skillColor:'#95f9c3'},
+  sal:{id:'sal',name:'Espectro de Sal',role:'Mágico / Cristal',colors:['#4792b5','#8fd8f5','#ebfbff','#255770'],stages:['Quartzo-Guará','Espectro de Sal','Miragem Cristalina'],desc:'Lobo-guará de cristais translúcidos de sal-gema.',baseStats:{hp:31,atk:13,def:8,spd:13},skill:'Prisma Solar',skillColor:'#9be7ff'},
+  besouro:{id:'besouro',name:'Besouro de Aço',role:'Força / Minério',colors:['#4a3a2b','#8f6838','#ff4757','#c7a268'],stages:['Engrenagem-Larva','Besouro de Aço','Titã Ferrífero'],desc:'Inseto blindado de minério metálico e chifre reforçado.',baseStats:{hp:37,atk:13,def:12,spd:6},skill:'Prensa de Minério',skillColor:'#ff7b6b'},
+  averaio:{id:'averaio',name:'Ave-Raio',role:'Ataque / Tempestade',colors:['#1b4ca3','#388eff','#ffd166','#ffffff'],stages:['Faísca-Arara','Ave-Raio','Tempestade Soberana'],desc:'Ave elétrica de penas azuis, douradas e cauda longa.',baseStats:{hp:31,atk:14,def:7,spd:14},skill:'Descarga Amazônica',skillColor:'#70d6ff'}
 };
 
 const BIOMES={
@@ -138,13 +135,11 @@ const BIOMES={
   pampa:{id:'pampa',name:'Pampa',mapPos:[125,268,30,22],desc:'Campos ondulados de gramíneas e céu aberto no sul do Brasil.',ground:'#7f9a4a',groundAlt:'#6d8a3f',tuft:'#a3b95a',path:'#c9b27a',pathBorder:'#8d7a4a',water:'#3a9bb0',waterHi:'#66c3d4',sand:'#e0cf9a',treeCrown:'#4d7a34',treeHighlight:'#82b04e',flora:['capim_pampa','flor_pampa','capim_pampa','arbusto_seco'],ambient:['ovelha','cavalo','quero_quero','ema','tatu_comum'],brasimons:[SPECIES.sal,SPECIES.averaio]}
 };
 
-const CUSTOM={},RAWIMG={},spriteCache=new Map(),isolatedCache=new Map(),biomeBakeCache=new Map(),animalCache=new Map(),floraCache=new Map();
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const p=(g,x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x|0,y|0,w|0,h|0)};
 const disc=(g,cx,cy,rx,col,ry=rx)=>{g.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2||1,1)}};
 const shadow=(x,y,w)=>{ctx.fillStyle='rgba(9,20,12,.28)';ctx.fillRect((x-w/2+2)|0,y-1,w-4,1);ctx.fillRect((x-w/2)|0,y,w,2);ctx.fillRect((x-w/2+2)|0,y+2,w-4,1)};
 const customReady=id=>!!(CUSTOM[id]&&CUSTOM[id].width>0);
-const getDirIndex=(dx,dy)=>Math.abs(dy)>Math.abs(dx)*1.25?(dy<0?1:0):(dx<0?2:3);
 const spawn=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).filter(Boolean);
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;if(f<0){r*=1+f;g*=1+f;b*=1+f}else{r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}return`rgb(${r|0},${g|0},${b|0})`};
@@ -158,41 +153,6 @@ function outlinePx(c,col){
   const A=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&s[(y*w+x)*4+3]>0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(!s[i+3]&&(A(x+1,y)||A(x-1,y)||A(x,y+1)||A(x,y-1))){o[i]=k[0];o[i+1]=k[1];o[i+2]=k[2];o[i+3]=255}}
   id.data.set(o);g.putImageData(id,0,0);
-}
-
-const SHEETS={
-  cipo:{w:1952,h:2186,d:['TL','TR','BL','BR'],r:{TL:[10,85,900,1035],TR:[925,85,1945,1035],BL:[10,1055,900,2180],BR:[925,1055,1945,2180]}},
-  garca:{w:1952,h:2186,d:['TL','TR','BR','BL'],r:{TL:[10,85,900,1035],TR:[925,85,1945,1035],BL:[10,1055,900,2180],BR:[925,1055,1945,2180]}},
-  besouro:{w:2576,h:1438,d:['TL','TR','BR','BL'],r:{TL:[60,50,1245,675],TR:[1335,50,2520,675],BL:[60,765,1245,1390],BR:[1335,765,2520,1390]}},
-  averaio:{w:2576,h:1391,d:['BR','BL','TR','TL'],r:{TL:[645,50,1295,705],TR:[1318,50,1970,705],BL:[372,728,1298,1372],BR:[1318,728,2240,1372]}}
-};
-
-function extractPanel(key,qd){
-  const ck='x_'+key+qd;if(isolatedCache.has(ck))return isolatedCache.get(ck);
-  const im=RAWIMG[key],S=SHEETS[key];if(!im||!S)return null;
-  const sx=im.naturalWidth/S.w,sy=im.naturalHeight/S.h,r=S.r[qd],cw=Math.round((r[2]-r[0])*sx),ch=Math.round((r[3]-r[1])*sy),f=Math.max(1,Math.max(cw,ch)/330),w=Math.round(cw/f),h=Math.round(ch/f);
-  const[c,g]=cv(w,h);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,Math.round(r[0]*sx),Math.round(r[1]*sy),cw,ch,0,0,w,h);
-  let res=c;
-  try{
-    const id=g.getImageData(0,0,w,h),d=id.data,n=w*h,per=[[],[],[]],add=(x,y)=>{const i=(y*w+x)*4;per[0].push(d[i]);per[1].push(d[i+1]);per[2].push(d[i+2])};
-    for(let x=0;x<w;x++){add(x,0);add(x,h-1)}for(let y=0;y<h;y++){add(0,y);add(w-1,y)}
-    const bg=per.map(a=>a.sort((u,v)=>u-v)[a.length>>1]),near=i=>Math.abs(d[i*4]-bg[0])+Math.abs(d[i*4+1]-bg[1])+Math.abs(d[i*4+2]-bg[2])<88;
-    const isbg=new Uint8Array(n),stk=new Int32Array(n);let sp=0;
-    const seed=i=>{if(!isbg[i]&&near(i)){isbg[i]=1;stk[sp++]=i}};
-    for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x)}for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1)}
-    while(sp){const i=stk[--sp],x=i%w,y=(i/w)|0;if(x>0)seed(i-1);if(x<w-1)seed(i+1);if(y>0)seed(i-w);if(y<h-1)seed(i+w)}
-    const comp=new Int32Array(n),sizes=[0];let nc=0;
-    for(let s0=0;s0<n;s0++){
-      if(isbg[s0]||comp[s0])continue;nc++;let cnt=0;comp[s0]=nc;stk[sp++]=s0;
-      while(sp){const i=stk[--sp],x=i%w,y=(i/w)|0;cnt++;
-        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const j=yy*w+xx;if(!isbg[j]&&!comp[j]){comp[j]=nc;stk[sp++]=j}}}
-      sizes.push(cnt);
-    }
-    const mx=sizes.reduce((a,b)=>Math.max(a,b),0);let x0=w,y0=h,x1=-1,y1=-1;
-    for(let i=0;i<n;i++){const k=comp[i]&&sizes[comp[i]]>=mx*.1;d[i*4+3]=k?255:0;if(k){const x=i%w,y=(i/w)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
-    if(x1>=x0){g.putImageData(id,0,0);const bw=x1-x0+1,bh=y1-y0+1,[o,og]=cv(bw,bh);og.drawImage(c,x0,y0,bw,bh,0,0,bw,bh);res=o}
-  }catch(e){}
-  isolatedCache.set(ck,res);return res;
 }
 
 function cleanEdgeBg(img){
@@ -226,7 +186,7 @@ function isolateComponent(key,col,row,cols,rows){
 
 Object.entries(ASSETS).forEach(([k,file])=>{
   const im=new Image();
-  im.onload=()=>{CUSTOM[k]=k==='mapa'?im:cleanEdgeBg(im);RAWIMG[k]=im;loadedPng++;$('hudAssetCount').textContent=`Sprites PNG: ${loadedPng}/${Object.keys(ASSETS).length}`;if(k==='mapa')drawBrazilMap();if(k==='chars')renderCharPreviews()};
+  im.onload=()=>{CUSTOM[k]=k==='mapa'?im:cleanEdgeBg(im);if(k==='mapa')drawBrazilMap();if(k==='chars')renderCharPreviews()};
   im.src=encodeURI(file);
 });
 
@@ -302,6 +262,86 @@ function getAnimalSprite(kind,f){
   outlinePx(c,'#1a1008');animalCache.set(key,c);return c;
 }
 
+/* Brasimons 100% desenvolvidos no código (sem PNG externo), com 3 estágios e movimento fluido */
+function drawProceduralBrasimon(g,id,stage,wp=0,moving=true,dirX=1){
+  const sp=SPECIES[id]||SPECIES.cipo,[cDk,cBd,cHi,cAc]=sp.colors,sc=stage*2;
+  const st=moving?Math.sin(wp)*2:0,hop=moving?Math.abs(Math.sin(wp))*2.4:0,br=!moving?(Math.sin(wp*.7)>.6?1:0):0;
+  const gy=34-hop+br,cx=20;
+  disc(g,cx,36,8+sc,'rgba(8,18,10,.28)',2);
+
+  if(id==='cipo'){
+    // Guardião de Cipó: preguiça robusta com bromélia-tanque e cipós nas costas
+    p(g,cx-6-sc,gy-7+(st|0),3,7,cDk);p(g,cx+3+sc,gy-7-(st|0),3,7,cDk);
+    p(g,cx-6-sc,gy-1+(st|0),3,1,'#23170d');p(g,cx+3+sc,gy-1-(st|0),3,1,'#23170d');
+    disc(g,cx,gy-12-sc,8+sc,cBd,7+sc);disc(g,cx-1,gy-14-sc,5+sc,cHi,4+sc);
+    // Bromélia-tanque nas costas + cipó pendente
+    for(let a=-2.5;a<=-.6;a+=.45)for(let t=2;t<7+stage;t++)p(g,cx+Math.cos(a)*t,gy-18-sc+Math.sin(a)*t*.9,2,2,t>4?cAc:'#3ea848');
+    disc(g,cx,gy-18-sc,3+stage,'#ff7b39',2);
+    for(let k=0;k<4+stage;k++)p(g,cx-8-sc,gy-13-sc+k*2,1,2,k%2?cAc:'#2d8a39');
+    // Cabeça e olhos
+    disc(g,cx+5+sc,gy-13-sc,4+stage,cHi,4+stage);
+    p(g,cx+7+sc,gy-14-sc,2,2,'#14110f');p(g,cx+8+sc,gy-14-sc,1,1,'#fff');
+  }else if(id==='garca'){
+    // Garça-Junco: pernas longas, corpo elegante, pescoço curvo e bico em lança
+    const lh=7+stage;
+    p(g,cx-3,gy-lh+(st|0),1,lh,'#d9a23b');p(g,cx+2,gy-lh-(st|0),1,lh,'#d9a23b');
+    disc(g,cx-1,gy-lh-4-sc,6+sc,cDk,4+sc);disc(g,cx-1,gy-lh-5-sc,5+sc,cBd,3+sc);
+    disc(g,cx,gy-lh-5-sc,3+sc,cAc,2);
+    const nx=cx+4+sc,ny=gy-lh-11-sc;
+    p(g,cx+2,gy-lh-6-sc,2,5,cBd);p(g,nx-1,ny,2,6,cBd);
+    disc(g,nx,ny,3,cHi,3);p(g,nx+2,ny,5+stage,2,'#f2b838');
+    p(g,nx+1,ny-1,1,1,'#14110f');if(stage>=1)p(g,nx-1,ny-3,1,2,cAc);
+  }else if(id==='sal'){
+    // Espectro de Sal: silhueta ágil de lobo-guará com cristais translúcidos
+    const lh=5+stage;
+    [[cx-6-sc,1],[cx-3-sc,-1],[cx+3+sc,-1],[cx+6+sc,1]].forEach(([x,s])=>p(g,x,gy-lh+(st*s|0),2,lh,cDk));
+    p(g,cx-10-sc,gy-lh-5-sc,4,2,cHi);p(g,cx-11-sc,gy-lh-7-sc,2,3,cHi);
+    disc(g,cx,gy-lh-4-sc,7+sc,cBd,4+sc);disc(g,cx,gy-lh-5-sc,5+sc,cHi,2+sc);
+    // Cristais de sal no dorso
+    p(g,cx-2,gy-lh-9-sc,2,4,cHi);p(g,cx+2,gy-lh-10-sc,2,5,cHi);
+    const hx=cx+7+sc,hy=gy-lh-7-sc;
+    disc(g,hx,hy,3+stage,cBd,3+stage);p(g,hx-1,hy-4,2,3,cDk);p(g,hx+2,hy-4,2,3,cDk);
+    p(g,hx+2,hy,3,2,cDk);p(g,hx+1,hy-1,1,1,'#fff');
+  }else if(id==='besouro'){
+    // Besouro de Aço: carapaça blindada com chifre e detalhes metálicos
+    [[cx-6-sc,1],[cx,1],[cx+6+sc,-1]].forEach(([x,s])=>p(g,x,gy-4+(st*s|0),2,4,'#2b2118'));
+    disc(g,cx-1,gy-9-sc,8+sc,cDk,6+sc);disc(g,cx-1,gy-10-sc,7+sc,cBd,5+sc);
+    p(g,cx-1,gy-15-sc,1,10+sc,cAc);p(g,cx-5-sc,gy-10-sc,8+sc,1,cAc);
+    disc(g,cx+6+sc,gy-8-sc,4+stage,cDk,4+stage);
+    p(g,cx+8+sc,gy-11-sc,2,4+stage,cAc);p(g,cx+9+sc,gy-13-sc,3+stage,1,cAc);
+    p(g,cx+7+sc,gy-9-sc,1,1,'#ff4757');
+  }else{
+    // Ave-Raio: arara elétrica com crista, cauda longa e faíscas
+    const flap=moving?Math.sin(wp*1.5)*2:0;
+    p(g,cx-2,gy-4+(st|0),1,4,'#c99a4a');p(g,cx+2,gy-4-(st|0),1,4,'#c99a4a');
+    for(let k=0;k<6+stage*2;k++)p(g,cx-6-sc-k,gy-6-sc+k,2,2,k%2?cAc:cBd);
+    disc(g,cx,gy-9-sc,6+sc,cBd,5+sc);
+    disc(g,cx-1,gy-10-sc+flap,4+sc,cHi,3+sc);
+    const hx=cx+5+sc,hy=gy-15-sc;
+    p(g,cx+3,gy-11-sc,2,5,cBd);disc(g,hx,hy,3+stage,cBd,3+stage);
+    p(g,hx-1,hy-4,2,2,cAc);p(g,hx+3,hy,3,2,'#262626');p(g,hx+1,hy-1,1,1,'#fff');
+    if(moving||stage>=1){p(g,cx+8+sc,hy-3+flap,2,2,cAc);p(g,cx-8-sc,hy+2-flap,2,2,cAc)}
+  }
+  outlinePx(g.canvas,'#161009');
+  if(dirX<0){const[fc,fg]=cv(40,40);fg.imageSmoothingEnabled=false;fg.translate(40,0);fg.scale(-1,1);fg.drawImage(g.canvas,0,0);g.clearRect(0,0,40,40);g.drawImage(fc,0,0)}
+}
+
+function getBrasimonProceduralCanvas(id,stage=0,wp=0,moving=true,dx=1){
+  const dir=dx<0?-1:1,ph=moving?(Math.floor(wp*2)%8):('s'+(Math.floor(wp*.7)%2));
+  const key=`pbras_${id}_${stage}_${dir}_${ph}`;
+  if(spriteCache.has(key))return spriteCache.get(key);
+  const[c,g]=cv(40,40);g.imageSmoothingEnabled=false;
+  drawProceduralBrasimon(g,id,stage,wp,moving,dir);
+  spriteCache.set(key,c);return c;
+}
+
+function getPreviewUrl(id,stage){
+  const sp=getBrasimonProceduralCanvas(id,stage,0,false,1),[c,g]=cv(56,56);
+  g.imageSmoothingEnabled=false;
+  const sc=Math.min(48/sp.width,48/sp.height),w=Math.round(sp.width*sc),h=Math.round(sp.height*sc);
+  g.drawImage(sp,((56-w)/2)|0,((56-h)/2)|0,w,h);return c.toDataURL();
+}
+
 function drawNest(n,T){
   const x=n.x|0,y=n.y|0,sw=Math.sin(T*2+n.x*.04)>.4?1:0;
   disc(ctx,x+sw,y,7,'#3b2312',3);disc(ctx,x+sw,y-1,6,'#7a4e28',2);p(ctx,(x+sw)-4,y-2,8,1,'#b5824a');
@@ -348,7 +388,6 @@ function updateAmbient(a,dt){
   a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.abs(a.vx)>1)a.fx=a.vx;
 }
 
-/* 4 variações de árvores amazônicas (colossal samaúma, palmeira, copa densa, esguia) */
 const TREE_COUNT={amazonia:44,mata:42,cerrado:24,caatinga:26,pantanal:28,pampa:9};
 const TREES={
   amazonia:{big:{th:68,tw:18,butt:1,crown:'blobs',rad:26},small:[{th:48,tw:7,lean:3,crown:'palm',len:24,nf:7},{th:42,tw:10,crown:'blobs',rad:17},{th:54,tw:6,lean:-3,crown:'slender',rad:14}]},
@@ -406,7 +445,6 @@ function makeTreeV(b,o,seed){
   return{trunk:tc,canopy:cc,W,H,base,cy,rad:rad+8};
 }
 
-/* Samambaia amazônica detalhada + flora por bioma */
 const FLORA={
   samambaia:(g,i)=>{
     const rays=[-2.85,-2.35,-1.85,-1.35,-.85,-.35];
@@ -469,13 +507,6 @@ function bakeWorld(){
   biomeBakeCache.set(b.id,c);state.bake=c;
 }
 
-function drawBrasimonSprite(g,stage,[cDark,cBody,cHi,cAcc],wp=0){
-  const sc=stage*2,ls=Math.sin(wp)*2|0,bob=Math.abs(Math.sin(wp))*2|0;
-  disc(g,16,28,8+sc,'rgba(0,0,0,.28)',2);disc(g,12-sc+ls,25-bob,3,cDark);disc(g,20+sc-ls,25-bob,3,cDark);
-  disc(g,16,16-sc-bob,8+sc,cAcc,9+sc);disc(g,16,16-sc-bob,7+sc,cBody,8+sc);disc(g,15,13-sc-bob,5+sc,cHi,4);
-  p(g,12,14-sc-bob,2,2,'#111');p(g,18,14-sc-bob,2,2,'#111');p(g,12,14-sc-bob,1,1,'#fff');p(g,18,14-sc-bob,1,1,'#fff');
-}
-
 function drawExplorer16x32(g,frame=0,dir=0,type=saveState.charType){
   const o='#241916',hair=type==='female'?'#452318':'#2e2623',skin='#de9e73',shirt='#7fa16e',shorts='#3c3a42',boots='#6e523e',st=frame===1?1:(frame===2?-1:0);
   p(g,4,30,8,1,'rgba(0,0,0,.28)');p(g,4,4,8,6,o);p(g,5,4,6,5,hair);
@@ -518,7 +549,7 @@ function enterBiome(id){
   state.riverFlora=spawn(id==='pantanal'?36:16,i=>({x:110+Math.random()*(W-220),y:H-178+Math.random()*130,kind:id==='pantanal'?['aguape','junco','vitoria_regia'][i%3]:(i%2?'vitoria_regia':'junco'),phase:Math.random()*6.28}));
   state.rocks=spawn(id==='caatinga'?30:18,i=>({x:110+Math.random()*(W-220),y:110+Math.random()*(H-375),idx:i%6}));
   state.fruits=spawn(10,()=>({x:160+Math.random()*(W-320),y:140+Math.random()*(H-440),collected:false}));
-  state.wildBrasimons=b.brasimons.map((species,i)=>({species,x:590+i*320,y:290+(i%2)*250,walkFrame:i*1.4,dx:-1,dy:0}));
+  state.wildBrasimons=b.brasimons.map((species,i)=>({species,x:590+i*320,y:290+(i%2)*250,walkFrame:i*1.4,dx:-1,dy:0,moving:false}));
   state.voidRifts=[{id:1,x:760,y:520,level:1,purified:false,foeName:'Sombra Esporulada'},{id:2,x:1180,y:380,level:2,purified:false,foeName:'Eco Corrompido'},{id:3,x:1360,y:660,level:3,purified:false,foeName:'Núcleo do Vazio'}];
   let birdSlot=0;
   state.ambientAnimals=spawn(id==='amazonia'?24:16,i=>{
@@ -527,11 +558,11 @@ function enterBiome(id){
     return{kind,x:nk?nk.x+(i%2?12:-12):140+Math.random()*(W-280),y:nk?nk.y+12:(iw?H-170+Math.random()*120:140+Math.random()*(H-405)),vx:(Math.random()-.5)*28,vy:(Math.random()-.5)*(iw?8:20),alt:canFly?16:0,targetAlt:canFly?16:0,nestId,phase:Math.random()*6.28};
   });
   state.motes=spawn(42,()=>({x:Math.random()*W,y:Math.random()*(H-210),vx:(Math.random()-.5)*10,vy:-4-Math.random()*7,phase:Math.random()*6.28}));
-  if(state.partner)Object.assign(state.partner,{x:384,y:430,walkFrame:0,dx:0,dy:1});
+  if(state.partner)Object.assign(state.partner,{x:384,y:430,walkFrame:0,dx:0,dy:1,moving:false});
   bakeWorld();
   $('biomeScreen').classList.add('hidden');$('hudTop').classList.remove('hidden');$('hudBottom').classList.remove('hidden');
   resizeCanvas();updateHud();updateCombatButtons();
-  logToast(`Expedição em ${b.name}! Samambaias, ninhos nas árvores e aves em voo ativos.`);
+  logToast(`Expedição em ${b.name}! Brasimons procedurais, ninhos e aves em voo ativos.`);
 }
 
 function updateHud(){
@@ -595,30 +626,18 @@ function finishCombatVictory(rift){
 
 function handlePartnerDeath(){const lost=state.partner.data.stages[state.partner.stage];state.combat=null;updateCombatButtons();state.partner=null;updateHud();openModal(`<h2 style="color:#ff6b6b">💔 Elo Rompido</h2><p><strong>${lost}</strong> sucumbiu ao Vazio.</p><div class="modal-actions"><button class="btn" id="mClose">Seguir</button></div>`);$('mClose').onclick=closeModal}
 
-function getBrasimonPoseCanvas(id,dx=0,dy=1,stage=0,colors=null,wp=0){
-  const dir=getDirIndex(dx,dy),ck=`pose_${id}_${dir}_${stage}`;if(spriteCache.has(ck))return spriteCache.get(ck);
-  if(customReady(id)){
-    const sh=CUSTOM[id],cols=sh.height<sh.width*.55?4:2,rows=cols===4?1:2,col=cols===4?dir:(dir%2),row=cols===4?0:((dir/2)|0);
-    const iso=SHEETS[id]?extractPanel(id,SHEETS[id].d[dir]):isolateComponent(id,col,row,cols,rows);
-    if(iso){const maxS=[42,50,58][stage]||44,ratio=Math.min(maxS/iso.width,maxS/iso.height),w=Math.max(1,Math.round(iso.width*ratio)),h=Math.max(1,Math.round(iso.height*ratio));const[c,g]=cv(w,h);g.imageSmoothingEnabled=iso.width>w*1.5;g.imageSmoothingQuality='high';g.drawImage(iso,0,0,w,h);spriteCache.set(ck,c);return c}
-  }
-  const[c,g]=cv(32,32);g.imageSmoothingEnabled=false;drawBrasimonSprite(g,stage,colors||['#5c8f56','#8ac96b','#d7f5b8','#243b21'],wp);spriteCache.set(ck,c);return c;
-}
-
-function getPreviewUrl(id,stage,colors){const sp=getBrasimonPoseCanvas(id,0,1,stage,colors,0),[c,g]=cv(56,56);g.imageSmoothingEnabled=false;const sc=Math.min(48/sp.width,48/sp.height),w=Math.round(sp.width*sc),h=Math.round(sp.height*sc);g.drawImage(sp,((56-w)/2)|0,((56-h)/2)|0,w,h);return c.toDataURL()}
-
 function openRitualModal(wild){
-  const sp=wild.species,url=getPreviewUrl(sp.id,0,sp.colors);
+  const sp=wild.species,url=getPreviewUrl(sp.id,0);
   if(state.partner){openModal(`<h2>${sp.name}</h2><div class="sprite-preview"><img src="${url}" width="56" height="56" style="image-rendering:pixelated"/><div><strong>${sp.role}</strong><br/><span style="font-size:.74rem">${sp.desc}</span></div></div><p>Você já possui um parceiro ativo.</p><div class="modal-actions"><button class="btn" id="mClose">Voltar</button></div>`);$('mClose').onclick=closeModal;return}
   openModal(`<h2>Ritual: ${sp.name}</h2><div class="sprite-preview"><img src="${url}" width="60" height="60" style="image-rendering:pixelated"/><div><strong>${sp.stages[0]}</strong> • ${sp.role}<br/><span style="font-size:.73rem">${sp.desc}</span></div></div><div class="modal-actions"><button class="btn btn-gold" data-c="1">🌿 Oferecer sintonia silenciosa</button><button class="btn" data-c="2">🛡️ Prometer proteger o bioma</button><button class="btn" id="mClose">Recuar</button></div>`);
   $('mClose').onclick=closeModal;
-  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{state.partner={data:sp,stage:0,hp:sp.baseStats.hp,maxHp:sp.baseStats.hp,atk:sp.baseStats.atk,def:sp.baseStats.def,spd:sp.baseStats.spd,bond:25,energy:100,x:state.player.x-32,y:state.player.y+8,walkFrame:0,dx:0,dy:1};state.wildBrasimons=state.wildBrasimons.filter(w=>w!==wild);updateHud();closeModal();logToast(`Elo Vital firmado com ${sp.stages[0]}!`)});
+  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{state.partner={data:sp,stage:0,hp:sp.baseStats.hp,maxHp:sp.baseStats.hp,atk:sp.baseStats.atk,def:sp.baseStats.def,spd:sp.baseStats.spd,bond:25,energy:100,x:state.player.x-32,y:state.player.y+8,walkFrame:0,dx:0,dy:1,moving:false};state.wildBrasimons=state.wildBrasimons.filter(w=>w!==wild);updateHud();closeModal();logToast(`Elo Vital firmado com ${sp.stages[0]}!`)});
 }
 
 function openCampModal(){
   const p=state.partner;if(!p){openModal(`<h2>🔥 Acampamento</h2><p>Firme um Elo Vital antes de treinar ou evoluir.</p><div class="modal-actions"><button class="btn" id="mClose">Voltar</button></div>`);$('mClose').onclick=closeModal;return}
   const evo=p.stage<2&&p.bond>=(p.stage===0?55:90);
-  openModal(`<h2>🔥 ${p.data.stages[p.stage]}</h2><div class="sprite-preview"><img src="${getPreviewUrl(p.data.id,p.stage,p.data.colors)}" width="58" height="58" style="image-rendering:pixelated"/><div>Estágio <strong>${p.stage+1}/3</strong> • Elo <strong>${p.bond}%</strong></div></div><div class="stat-pills"><span class="pill">HP ${p.hp}/${p.maxHp}</span><span class="pill">ATQ ${p.atk}</span><span class="pill">DEF ${p.def}</span><span class="pill">VEL ${p.spd}</span><span class="pill">Fôlego ${p.energy}%</span></div><div class="modal-actions"><button class="btn" id="actRest">🏕️ Descansar</button><button class="btn" id="actAtk">⚔️ Treino Ataque</button><button class="btn" id="actDef">🛡️ Treino Defesa</button>${evo?`<button class="btn btn-gold" id="actEvo">✨ Evoluir (${p.data.stages[p.stage+1]})</button>`:''}<button class="btn" id="mClose">Fechar</button></div>`);
+  openModal(`<h2>🔥 ${p.data.stages[p.stage]}</h2><div class="sprite-preview"><img src="${getPreviewUrl(p.data.id,p.stage)}" width="58" height="58" style="image-rendering:pixelated"/><div>Estágio <strong>${p.stage+1}/3</strong> • Elo <strong>${p.bond}%</strong></div></div><div class="stat-pills"><span class="pill">HP ${p.hp}/${p.maxHp}</span><span class="pill">ATQ ${p.atk}</span><span class="pill">DEF ${p.def}</span><span class="pill">VEL ${p.spd}</span><span class="pill">Fôlego ${p.energy}%</span></div><div class="modal-actions"><button class="btn" id="actRest">🏕️ Descansar</button><button class="btn" id="actAtk">⚔️ Treino Ataque</button><button class="btn" id="actDef">🛡️ Treino Defesa</button>${evo?`<button class="btn btn-gold" id="actEvo">✨ Evoluir (${p.data.stages[p.stage+1]})</button>`:''}<button class="btn" id="mClose">Fechar</button></div>`);
   $('mClose').onclick=closeModal;$('actRest').onclick=()=>{p.hp=p.maxHp;p.energy=100;p.bond=Math.min(100,p.bond+5);updateHud();openCampModal()};
   $('actAtk').onclick=()=>{if(p.energy<25)return logToast('Sem fôlego!');p.energy-=25;p.atk+=2;p.spd++;p.bond=Math.min(100,p.bond+15);updateHud();openCampModal()};
   $('actDef').onclick=()=>{if(p.energy<25)return logToast('Sem fôlego!');p.energy-=25;p.def+=2;p.maxHp+=6;p.hp+=6;p.bond=Math.min(100,p.bond+15);updateHud();openCampModal()};
@@ -636,8 +655,8 @@ function update(dt){
   if(!vx&&!vy&&state.player.targetX!==null){const dx=state.player.targetX-state.player.x,dy=state.player.targetY-state.player.y,d=Math.hypot(dx,dy);if(d>6){vx=dx/d;vy=dy/d}else state.player.targetX=state.player.targetY=null}
   const spd=state.player.y>state.worldH-182?115:165;
   if(vx||vy){const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l;state.player.x=Math.max(36,Math.min(state.worldW-36,state.player.x+nx*spd*dt));state.player.y=Math.max(40,Math.min(state.worldH-65,state.player.y+ny*spd*dt));state.player.walkFrame+=dt*8;state.player.dx=nx;state.player.dy=ny}
-  state.wildBrasimons.forEach(w=>{w.walkFrame+=dt*3.5;const dx=state.player.x-w.x,dy=state.player.y-w.y;if(Math.hypot(dx,dy)<130){w.dx=dx;w.dy=dy}});
-  if(state.partner){const p=state.partner,gx=state.combat?state.combat.enemyX-42:state.player.x-32,gy=state.combat?state.combat.enemyY+12:state.player.y+12,dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy),md=state.combat?8:22;if(d>md){const s=Math.min(d-md,175*dt);p.x+=(dx/d)*s;p.y+=(dy/d)*s;p.dx=dx/d;p.dy=dy/d;p.walkFrame+=dt*10}else p.walkFrame+=dt*2.5}
+  state.wildBrasimons.forEach(w=>{const dx=state.player.x-w.x,dy=state.player.y-w.y,dist=Math.hypot(dx,dy);w.moving=dist<130;if(w.moving){w.dx=dx;w.dy=dy;w.walkFrame+=dt*6.5}else w.walkFrame+=dt*2.2});
+  if(state.partner){const p=state.partner,gx=state.combat?state.combat.enemyX-42:state.player.x-32,gy=state.combat?state.combat.enemyY+12:state.player.y+12,dx=gx-p.x,dy=gy-p.y,d=Math.hypot(dx,dy),md=state.combat?8:22;if(d>md){const s=Math.min(d-md,175*dt);p.x+=(dx/d)*s;p.y+=(dy/d)*s;p.dx=dx/d;p.dy=dy/d;p.moving=true;p.walkFrame+=dt*10}else{p.moving=false;p.walkFrame+=dt*2.2}}
   if(state.combat&&state.partner){
     const c=state.combat,p=state.partner;c.skillCd=Math.max(0,c.skillCd-dt);c.pulseCd=Math.max(0,c.pulseCd-dt);c.shake=Math.max(0,c.shake-dt);
     if((c.partnerAtkTimer-=dt)<=0){c.partnerAtkTimer=Math.max(.85,1.5-p.spd*.03);const dmg=Math.max(4,p.atk+(Math.random()*4|0)-c.rift.level);c.enemyHp=Math.max(0,c.enemyHp-dmg);state.effects.push({x:c.enemyX,y:c.enemyY-10,r:6,maxR:26,color:'#ffd166',life:.3,maxLife:.3,text:`-${dmg}`});if(c.enemyHp<=0)return finishCombatVictory(c.rift)}
@@ -665,13 +684,13 @@ function drawVoidCharacter(r,T){
   for(let i=0;i<5;i++){const a=T*2.5+i*1.25;p(ctx,(x+Math.cos(a)*11)|0,(y-15-bob+Math.sin(a)*9)|0,2,2,'#c77dff')}
 }
 
-function drawCustomEntity(id,stage,x,y,hop,dx,dy,wp=0){
-  const sp=getBrasimonPoseCanvas(id,dx,dy,stage,null,wp);if(!sp)return false;
-  shadow(x|0,y+1,Math.max(14,(sp.width*.62)|0));ctx.drawImage(sp,((x-sp.width/2)|0),((y-sp.height+2-hop)|0));return true;
+function drawBrasimonEntity(id,stage,x,y,dx,dy,wp,moving){
+  const sp=getBrasimonProceduralCanvas(id,stage,wp,moving,dx);
+  ctx.drawImage(sp,((x-sp.width/2)|0),((y-sp.height+3)|0));
 }
 
 function drawCharacter(x,y,bob,fr,dx,dy){
-  const dir=getDirIndex(dx,dy);shadow(x|0,y+1,16);
+  const dir=Math.abs(dy)>Math.abs(dx)*1.25?(dy<0?1:0):(dx<0?2:3);shadow(x|0,y+1,16);
   const sp=getPixelSprite(`exp_${saveState.charType}_${dir}_${fr}`,32,g=>drawExplorer16x32(g,fr,dir,saveState.charType));
   ctx.drawImage(sp,(x-8)|0,(y-30-bob)|0);
 }
@@ -705,9 +724,8 @@ function render(){
   dr.push({y:state.camp.y,d:()=>{shadow(state.camp.x,state.camp.y+6,30);p(ctx,state.camp.x-9,state.camp.y+2,18,4,'#6e4726');flame(state.camp.x,state.camp.y+2,T,1.6)}});
 
   state.wildBrasimons.forEach(w=>inView(w.x,w.y,cx,cy,30)&&dr.push({y:w.y,d:()=>{
-    const hop=Math.abs(Math.sin(w.walkFrame))*3|0;
-    if(!drawCustomEntity(w.species.id,0,w.x,w.y,hop,w.dx,w.dy,w.walkFrame)){const sp=getPixelSprite(`b_${w.species.id}_0`,32,g=>drawBrasimonSprite(g,0,w.species.colors,w.walkFrame));shadow(w.x|0,w.y+1,18);ctx.drawImage(sp,(w.x-16)|0,(w.y-30-hop)|0)}
-    p(ctx,(w.x|0)-2,(w.y-48-hop+Math.sin(T*4)*2)|0,4,4,'#ffd166');
+    drawBrasimonEntity(w.species.id,0,w.x,w.y,w.dx,w.dy,w.walkFrame,w.moving);
+    p(ctx,(w.x|0)-2,(w.y-42+Math.sin(T*4)*2)|0,4,4,'#ffd166');
   }}));
 
   state.voidRifts.forEach(r=>!r.purified&&inView(r.x,r.y,cx,cy,40)&&dr.push({y:r.y,d:()=>{
@@ -717,7 +735,7 @@ function render(){
 
   if(state.partner){
     const pt=state.partner;
-    dr.push({y:pt.y,d:()=>{const hop=Math.abs(Math.sin(pt.walkFrame||0))*3|0;if(!drawCustomEntity(pt.data.id,pt.stage,pt.x,pt.y,hop,pt.dx||0,pt.dy||1,pt.walkFrame||0)){const sp=getPixelSprite(`b_${pt.data.id}_${pt.stage}`,32,g=>drawBrasimonSprite(g,pt.stage,pt.data.colors,pt.walkFrame||0));shadow(pt.x|0,pt.y+1,20);ctx.drawImage(sp,(pt.x-16)|0,(pt.y-30-hop)|0)}}});
+    dr.push({y:pt.y,d:()=>drawBrasimonEntity(pt.data.id,pt.stage,pt.x,pt.y,pt.dx||1,pt.dy||0,pt.walkFrame||0,pt.moving)});
   }
 
   dr.push({y:pl.y,d:()=>{const mv=pl.walkFrame!==pl._lw;pl._lw=pl.walkFrame;drawCharacter(pl.x,pl.y,mv?Math.abs(Math.sin(pl.walkFrame))*2|0:0,mv?((Math.floor(pl.walkFrame)%2)+1):0,pl.dx,pl.dy)}});
