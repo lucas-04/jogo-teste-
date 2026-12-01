@@ -114,78 +114,61 @@ const logToast=m=>$('toastLog').textContent=m;
 const CUSTOM={},spriteCache=new Map(),biomeBakeCache=new Map(),animalCache=new Map(),floraCache=new Map();
 const getCache=(map,k,fn)=>{if(!map.has(k))map.set(k,fn());return map.get(k)};
 
-/* ==================== TESTE SPRITE SHEET 4x2 DA ONÇA ==================== */
-const JAGUAR_SOURCES={
-  swim:'./onca_nadar.png',
-  drink:'./onca_agua.png',
-  walk:'./onca_andar.png',
-  run:'./onca_correr.png',
-  pounce:'./onca_bote.png',
-  front:'./onca_frente.png',
-  rest:'./onca_descansar.png'
-};
-const jaguarSheets={};
+/* ==================== FOLHA ÚNICA ONCA_ANIMACOES.PNG (8x5) ==================== */
+const JAGUAR_SHEET_SRC='./onca_animacoes.png';
+const jaguarRows={walk:[],run:[],front:[],back:[],rest:[],ready:false};
 
-function stripMagenta(img){
+function removeBgAndSlice8x5(img){
   const[c,g]=cv(img.width,img.height);
   g.drawImage(img,0,0);
   const id=g.getImageData(0,0,c.width,c.height),d=id.data;
   for(let i=0;i<d.length;i+=4){
     const r=d[i],gr=d[i+1],b=d[i+2];
-    if(r>205&&gr<65&&b>205)d[i+3]=0;
+    const isWhiteBg=r>242&&gr>242&&b>242;
+    const isMagentaBg=r>205&&gr<65&&b>205;
+    if(isWhiteBg||isMagentaBg)d[i+3]=0;
   }
   g.putImageData(id,0,0);
-  return c;
-}
 
-function slice4x2Frames(cleanCanvas){
-  const cols=4,rows=2,fw=Math.floor(cleanCanvas.width/cols),fh=Math.floor(cleanCanvas.height/rows),frames=[];
-  for(let r=0;r<rows;r++){
+  const cols=8,rows=5,fw=Math.floor(c.width/cols),fh=Math.floor(c.height/rows);
+  const rowNames=['walk','run','front','back','rest'];
+  rowNames.forEach((name,rIdx)=>{
+    jaguarRows[name]=[];
     for(let col=0;col<cols;col++){
       const[fc,fg]=cv(fw,fh);
       fg.imageSmoothingEnabled=false;
-      fg.drawImage(cleanCanvas,col*fw,r*fh,fw,fh,0,0,fw,fh);
-      frames.push(fc);
+      fg.drawImage(c,col*fw,rIdx*fh,fw,fh,0,0,fw,fh);
+      jaguarRows[name].push(fc);
     }
-  }
-  return frames;
-}
-
-function initJaguarSheets(){
-  Object.entries(JAGUAR_SOURCES).forEach(([key,src])=>{
-    const img=new Image();
-    img.onload=()=>{
-      try{
-        const clean=stripMagenta(img);
-        jaguarSheets[key]={frames:slice4x2Frames(clean),ready:true};
-      }catch(e){
-        jaguarSheets[key]={frames:slice4x2Frames(img),ready:true};
-      }
-    };
-    img.onerror=()=>{jaguarSheets[key]={frames:[],ready:false}};
-    img.src=src;
   });
+  jaguarRows.ready=true;
 }
-initJaguarSheets();
 
-function getJaguarFrame(a,speed){
-  const inWater=a.y>waterTop(a.x)-6||state.waterSpots.some(ws=>Math.hypot(a.x-ws.x,a.y-ws.y)<ws.rx+12);
-  const nearPlayer=Math.hypot(a.x-state.player.x,a.y-state.player.y)<68;
-  let stateKey='walk';
-  if(inWater&&speed>6)stateKey='swim';
-  else if(inWater&&speed<=6)stateKey='drink';
-  else if(nearPlayer&&speed>36)stateKey='pounce';
-  else if(speed>34)stateKey='run';
-  else if(speed>5)stateKey='walk';
-  else if(Math.sin(a.phase*.25)>.55)stateKey='rest';
-  else if(nearPlayer)stateKey='front';
+(()=>{
+  const img=new Image();
+  img.onload=()=>{
+    try{removeBgAndSlice8x5(img)}
+    catch(e){jaguarRows.ready=false}
+  };
+  img.onerror=()=>{jaguarRows.ready=false};
+  img.src=JAGUAR_SHEET_SRC;
+})();
 
-  const sheet=jaguarSheets[stateKey]||jaguarSheets.walk||jaguarSheets.run;
-  if(sheet&&sheet.ready&&sheet.frames.length){
-    const idx=Math.floor(a.phase*1.6)%sheet.frames.length;
-    return{frame:sheet.frames[idx],stateKey,isFront:stateKey==='front',inWater};
+function getJaguarAnimFrame(a,speed){
+  if(!jaguarRows.ready)return null;
+  const nearPlayer=Math.hypot(a.x-state.player.x,a.y-state.player.y)<72;
+  let rowKey='walk';
+  if(speed>34)rowKey='run';
+  else if(speed>5){
+    if(Math.abs(a.vy)>Math.abs(a.vx)*1.15)rowKey=a.vy<0?'back':'front';
+    else rowKey='walk';
+  }else{
+    rowKey=Math.sin(a.phase*.25)>.45?'rest':(nearPlayer?'front':'walk');
   }
-  return null;
+  const frames=jaguarRows[rowKey]||jaguarRows.walk;
+  if(!frames||!frames.length)return null;
+  const idx=speed<=5&&rowKey==='walk'?0:(Math.floor(a.phase*1.7)%frames.length);
+  return{frame:frames[idx],rowKey};
 }
 
 /* ==================== ESPÉCIES E BIOMAS ==================== */
@@ -229,7 +212,7 @@ function outlinePx(c,col){
 
 const im=new Image();im.onload=()=>{CUSTOM.mapa=im;drawBrazilMap()};im.src='./Mapa.png';
 
-const SAVE_KEY='brasimon_v20_jaguar_test';
+const SAVE_KEY='brasimon_v21_onca_8x5';
 let saveState={guardians:[],charType:'male'};
 try{saveState={guardians:[],charType:'male',...(JSON.parse(localStorage.getItem(SAVE_KEY))||{})}}catch(e){}
 const persistSave=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveState))}catch(e){}};
@@ -405,10 +388,10 @@ function drawAmbient(a){
   const x=a.x|0,y=a.y|0;
   if(a.kind==='onca'){
     const speed=Math.hypot(a.vx,a.vy);
-    const jf=getJaguarFrame(a,speed);
+    const jf=getJaguarAnimFrame(a,speed);
     if(jf&&jf.frame){
-      const dir=jf.isFront?1:(a.fx<0?-1:1);
-      if(!jf.inWater)shadow(x,y+2,16);
+      const dir=(jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1;
+      shadow(x,y+2,16);
       ctx.save();
       ctx.translate(x,y);
       ctx.scale(dir,1);
@@ -743,7 +726,7 @@ function enterBiome(id){
     return{kind,x,y,vx:(Math.random()-.5)*28,vy:(Math.random()-.5)*10,alt:0,targetAlt:0,phase:Math.random()*6.28,fx:1};
   });
   if((id==='amazonia'||id==='pantanal')&&!state.ambientAnimals.some(a=>a.kind==='onca')){
-    state.ambientAnimals.push({kind:'onca',x:520,y:id==='pantanal'?H-230:460,vx:22,vy:4,alt:0,targetAlt:0,phase:0,fx:1});
+    state.ambientAnimals.push({kind:'onca',x:520,y:460,vx:22,vy:4,alt:0,targetAlt:0,phase:0,fx:1});
   }
   state.motes=spawn(34,()=>({x:Math.random()*W,y:Math.random()*(H-210),vx:(Math.random()-.5)*10,vy:-4-Math.random()*7,phase:Math.random()*6.28}));
   if(state.partner)Object.assign(state.partner,{x:384,y:430,walkFrame:0,dx:0,dy:1,moving:false});
