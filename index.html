@@ -83,7 +83,7 @@ const logToast=m=>$('toastLog').textContent=m;
 const spriteCache=new Map(),animalCache=new Map();
 const getCache=(map,k,fn)=>map.has(k)?map.get(k):map.set(k,fn()).get(k);
 
-/* ==================== PIXEL ART & RUÍDO ==================== */
+/* ==================== UTILITÁRIOS DE PIXEL ART ==================== */
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const p=(g,x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const disc=(g,cx,cy,rx,col,ry=rx)=>{g.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2||1,1)}};
@@ -104,7 +104,7 @@ function outlinePx(c,col){
   id.data.set(o);g.putImageData(id,0,0);
 }
 
-/* ==================== EXTRATOR AUTOMÁTICO DE SHEETS ==================== */
+/* ==================== EXTRATOR AUTOMÁTICO DE SPRITE SHEETS ==================== */
 function extractSpritesFromSheet(img,{alphaMin=90,minArea=14,pad=2,targetHeight=null,maxScale=1,outlineColor='#1a1008',rowTolerance=22}={}){
   const w=img.width,h=img.height,[srcCv,sctx]=cv(w,h);
   sctx.imageSmoothingEnabled=false;sctx.drawImage(img,0,0);
@@ -165,7 +165,7 @@ function loadSheetMap(mapObj,getFile,opts){
   });
 }
 
-/* ==================== 6 BIOMAS DO BRASIL ==================== */
+/* ==================== DEFINIÇÃO DOS 6 BIOMAS DO BRASIL ==================== */
 const BIOMES={
   amazonia:{id:'amazonia',name:'Amazônia',subtitle:'Floresta Tropical Densa • Norte/Noroeste',seed:101,mapPos:{x:82,y:76},color:'#3d8e41',desc:'Floresta tropical densa, com muita biodiversidade e rios caudalosos.',ground:['#0f3d1e','#16582a','#2f8f46','#7fd35a'],path:'#9c612b',pathBorder:'#6e421b',water:'#2a8fa0',waterHi:'#5cd2e3',sand:'#d4ba81',waterMode:'south_river',canopyTypes:['samauma','castanheira','palmeira','seringueira','arvoreJovem'],groundFlora:['arbusto','samambaia','heliconia','bromelia','capim','cipó','frutos'],fauna:['morpho','tucano','arara_comum','arara_azul','onca','capivara','preguica_comum','cutia','garca_fauna'],aquatic:['boto','boto','jacare_comum','jacare_comum','lambari','lambari'],exits:{east:{to:'cerrado',entry:'west'},south:{to:'pantanal',entry:'north'}}},
   cerrado:{id:'cerrado',name:'Cerrado',subtitle:'Savana Brasileira • Planalto Central',seed:202,mapPos:{x:142,y:135},color:'#e59a24',desc:'Savana brasileira, com árvores retorcidas, capim dourado e veredas.',ground:['#6e6a26','#8c8332','#b89f3d','#e3c456'],path:'#b86535',pathBorder:'#7d3f1d',water:'#328796',waterHi:'#6cd1de',sand:'#dec584',waterMode:'vereda_stream',canopyTypes:['pequizeiro','ipeAmarelo','buriti','arvoreRetorcida','arvoreJovem'],groundFlora:['capimDourado','arbustoCerrado','florCerrado','samambaia','capim','frutos'],fauna:['lobo_guara','tatu','ema','tamandua','seriema','cutia','arara_comum','morpho','onca'],aquatic:['lambari','lambari'],exits:{west:{to:'amazonia',entry:'east'},north:{to:'caatinga',entry:'west'},south:{to:'pantanal',entry:'east'},east:{to:'mata_atlantica',entry:'west'}}},
@@ -175,83 +175,153 @@ const BIOMES={
   pampa:{id:'pampa',name:'Pampa',subtitle:'Campos Sulinos • Extremo Sul',seed:606,mapPos:{x:112,y:218},color:'#7b5ba6',desc:'Campos abertos de gramíneas suaves, coxilhas e arroios do sul do Brasil.',ground:['#385936','#4d7546','#689458','#9ec478'],path:'#8c6d4d',pathBorder:'#5c452e',water:'#35829c',waterHi:'#74c6de',sand:'#d6c496',waterMode:'pampa_stream',canopyTypes:['umbuzeiroSul','araucaria','arvoreJovem'],groundFlora:['capimPampa','florPampa','arbustoPampa','capim'],fauna:['quero_quero','graxaim','tatu','ema','prea','morpho','cutia'],aquatic:['lambari'],exits:{north:{to:'mata_atlantica',entry:'south'}}}
 };
 
-/* ==================== VEGETAÇÃO ENXUTA DOS BIOMAS ==================== */
-const PAL={canopy:['#173f25','#245b2e','#34783a','#4c963e','#75ad45','#a5c85b'],atlantic:['#103622','#194f2f','#266e3d','#3b8c4c','#69b35b','#9ad474'],cerrado:['#47521d','#667026','#878f2e','#a8ab38','#cbbd47','#e6d463'],ipe:['#9e6c14','#c98e1a','#ebb126','#ffd23f','#ffe77a'],quaresmeira:['#4a1d6e','#6c2c9c','#8e44c9','#b36be8','#d69eff'],caatingaDry:['#5e5938','#787148','#948a58','#ada068','#c7b97d'],cactus:['#1b4d24','#276b30','#378a3e','#54ab52','#84cc72'],pampa:['#2d522c','#406e3b','#578c4b','#75ab5e','#9ec979'],dark:['#123522','#1d4a2b','#286638','#3b8040','#65a34a'],palm:['#17452a','#216336','#368447','#58a94e','#8bc65a'],fern:['#17442a','#236333','#398342','#65a94d','#a0c95c'],water:['#245e4b','#347d64','#55a77b','#8acb91','#d2e9a2']};
-const pick=(r,a)=>a[Math.floor(r()*a.length)];
-const SIZES={samauma:[96,88],castanheira:[76,72],palmeira:[58,76],seringueira:[68,64],arvoreJovem:[42,40],pequizeiro:[68,62],ipeAmarelo:[66,62],buriti:[58,76],arvoreRetorcida:[56,52],juazeiro:[64,58],umbu:[58,52],arvoreSeca:[48,46],mandacaruGrande:[38,62],piuva:[70,64],jequitiba:[88,82],palmito:[54,72],quaresmeira:[64,60],umbuzeiroSul:[68,58],araucaria:[78,74],arbusto:[38,32],samambaia:[34,34],heliconia:[40,42],bromelia:[32,30],'vitóriaRegia':[58,48],capim:[28,24],'cipó':[52,44],frutos:[32,30],capimDourado:[32,26],arbustoCerrado:[36,30],florCerrado:[30,28],mandacaru:[28,44],xiqueXique:[34,30],macambira:[32,26],arbustoSeco:[34,28],capimSeco:[28,22],aguape:[44,36],capimPampa:[32,24],florPampa:[28,26],arbustoPampa:[34,28]};
+/* ==================== VEGETAÇÃO DOS 6 BIOMAS ==================== */
+const PALETTES={
+  canopy:['#173f25','#245b2e','#34783a','#4c963e','#75ad45','#a5c85b'],
+  atlantic:['#103622','#194f2f','#266e3d','#3b8c4c','#69b35b','#9ad474'],
+  cerrado:['#47521d','#667026','#878f2e','#a8ab38','#cbbd47','#e6d463'],
+  ipe:['#9e6c14','#c98e1a','#ebb126','#ffd23f','#ffe77a'],
+  quaresmeira:['#4a1d6e','#6c2c9c','#8e44c9','#b36be8','#d69eff'],
+  caatingaDry:['#5e5938','#787148','#948a58','#ada068','#c7b97d'],
+  cactus:['#1b4d24','#276b30','#378a3e','#54ab52','#84cc72'],
+  pampa:['#2d522c','#406e3b','#578c4b','#75ab5e','#9ec979'],
+  dark:['#123522','#1d4a2b','#286638','#3b8040','#65a34a'],
+  palm:['#17452a','#216336','#368447','#58a94e','#8bc65a'],
+  fern:['#17442a','#236333','#398342','#65a94d','#a0c95c'],
+  water:['#245e4b','#347d64','#55a77b','#8acb91','#d2e9a2']
+};
+const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
+
+function crispSprite(c,rim){
+  const g=c.getContext('2d'),w=c.width,h=c.height,id=g.getImageData(0,0,w,h),d=id.data;
+  for(let i=0;i<d.length;i+=4){const a=d[i+3];d[i+3]=a>=110?255:(a>=30&&d[i]<14&&d[i+1]<34)?71:0}
+  if(rim){
+    const op=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]===255,o=new Uint8ClampedArray(d);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]!==255)continue;
+      const f=(!op(x+1,y+1)||!op(x,y+2))?-.28:(!op(x-1,y-1)||!op(x,y-2))?.16:0;
+      if(f)for(let j=0;j<3;j++)o[i+j]=f<0?d[i+j]*(1+f):d[i+j]+(255-d[i+j])*f}
+    id.data.set(o);
+  }
+  g.putImageData(id,0,0);
+}
 
 class FloraBiomas{
-  constructor({pixelScale=2,seed=2026}={}){this.pixelScale=Math.max(1,Math.floor(pixelScale));this.rng=rng(seed);this.cache=new Map()}
-  dimensions(t){const[w,h]=SIZES[t]??[40,40];return{w,h}}
+  constructor(options={}){
+    this.pixelScale=Math.max(1,Math.floor(options.pixelScale??2));
+    this.rng=rng(options.seed??2026);
+    this.cache=new Map();
+  }
   getSprite(type,seed){
-    const{w,h}=this.dimensions(type),k=`${type}:${w}:${h}:${seed}:${this.pixelScale}`;
-    if(!this.cache.has(k))this.cache.set(k,this.makeSprite(type,w,h,seed));
-    return{sprite:this.cache.get(k),w,h};
+    const dims=this.dimensions(type);
+    const key=`${type}:${dims.w}:${dims.h}:${seed}:${this.pixelScale}`;
+    let sprite=this.cache.get(key);
+    if(!sprite){sprite=this.makeSprite(type,dims.w,dims.h,seed);this.cache.set(key,sprite)}
+    return{sprite,w:dims.w,h:dims.h};
   }
-  draw(ctx,type,x,y,{scale=1,seed}={}){
-    const s=seed??Math.floor(this.rng()*0x7fffffff),{sprite,w:bw,h:bh}=this.getSprite(type,s),w=bw*scale,h=bh*scale;
-    ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,(x-w/2)|0,(y-h/2)|0,w|0,h|0);ctx.restore();
+  draw(ctx,type,x,y,options={}){
+    const scale=options.scale??1;
+    const seed=options.seed??Math.floor(this.rng()*0x7fffffff);
+    const{sprite,w:bw,h:bh}=this.getSprite(type,seed);
+    const w=bw*scale,h=bh*scale;
+    ctx.save();ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(sprite,(x-w/2)|0,(y-h/2)|0,w|0,h|0);
+    ctx.restore();
+    return{x:x-w/2,y:y-h/2,width:w,height:h,depthY:y+h*.32};
   }
-  blob(g,x,y,rx,ry,col){disc(g,Math.round(x),Math.round(y),Math.max(2,Math.round(rx)),col,Math.max(2,Math.round(ry)))}
-  makeSprite(type,w,h,seed){
-    const[c,g]=cv(w,h);g.imageSmoothingEnabled=false;const r=rng(seed),cx=w/2,cy=h/2;
-    const canopy=(fu,pal)=>{
-      const rx=w*.43*fu,ry=h*.40*fu;
-      for(let i=0;i<14;i++){const a=r()*6.28,d=Math.sqrt(r())*.66;this.blob(g,cx+Math.cos(a)*rx*d,cy+Math.sin(a)*ry*d,rx*(.22+r()*.2),ry*(.2+r()*.19),pick(r,pal.slice(0,4)))}
-      this.blob(g,cx,cy,rx*.7,ry*.68,pal[2]);
-      for(let i=0;i<26;i++){const a=r()*6.28,d=Math.sqrt(r())*.78;this.blob(g,cx+Math.cos(a)*rx*d,cy+Math.sin(a)*ry*d,2+r()*5,2+r()*4,pick(r,pal.slice(2)))}
+  dimensions(type){
+    const sizes={
+      samauma:[96,88],castanheira:[76,72],palmeira:[58,76],seringueira:[68,64],arvoreJovem:[42,40],
+      pequizeiro:[68,62],ipeAmarelo:[66,62],buriti:[58,76],arvoreRetorcida:[56,52],
+      juazeiro:[64,58],umbu:[58,52],arvoreSeca:[48,46],mandacaruGrande:[38,62],
+      piuva:[70,64],jequitiba:[88,82],palmito:[54,72],quaresmeira:[64,60],
+      umbuzeiroSul:[68,58],araucaria:[78,74],
+      arbusto:[38,32],samambaia:[34,34],heliconia:[40,42],bromelia:[32,30],'vitóriaRegia':[58,48],capim:[28,24],'cipó':[52,44],frutos:[32,30],
+      capimDourado:[32,26],arbustoCerrado:[36,30],florCerrado:[30,28],
+      mandacaru:[28,44],xiqueXique:[34,30],macambira:[32,26],arbustoSeco:[34,28],capimSeco:[28,22],
+      aguape:[44,36],capimPampa:[32,24],florPampa:[28,26],arbustoPampa:[34,28]
     };
-    const twisted=pal=>{
+    const[w,h]=sizes[type]??[40,40];
+    return{w,h};
+  }
+  makeSprite(type,w,h,seed){
+    const[c,g]=cv(w,h);g.imageSmoothingEnabled=false;
+    const r=rng(seed),cx=w/2,cy=h/2;
+    const blob=(x,y,rx,ry,col)=>disc(g,Math.round(x),Math.round(y),Math.max(2,Math.round(rx)),col,Math.max(2,Math.round(ry)));
+    const treeCanopy=(fu,pal)=>{
+      const rx=w*.43*fu,ry=h*.40*fu;
+      for(let i=0;i<18;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*.66;blob(cx+Math.cos(a)*rx*d,cy+Math.sin(a)*ry*d,rx*(.22+r()*.2),ry*(.2+r()*.19),pick(r,pal.slice(0,4)))}
+      blob(cx,cy,rx*.7,ry*.68,pal[2]);
+      for(let i=0;i<34;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*.78;blob(cx+Math.cos(a)*rx*d,cy+Math.sin(a)*ry*d,2+r()*5,2+r()*4,pick(r,pal.slice(2)))}
+      for(let i=0;i<7;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*.5;blob(cx-rx*.18+Math.cos(a)*rx*d,cy-ry*.28+Math.sin(a)*ry*d,3+r()*4,2+r()*3,pal[Math.min(pal.length-1,i%2?4:5)])}
+    };
+    const twistedCanopy=pal=>{
       g.strokeStyle='#5a3b20';g.lineWidth=3;
       for(let i=0;i<4;i++){const a=-Math.PI*.85+i*.55;g.beginPath();g.moveTo(cx,cy+8);g.quadraticCurveTo(cx+Math.cos(a)*8,cy,cx+Math.cos(a)*16,cy+Math.sin(a)*12);g.stroke()}
-      for(let i=0;i<10;i++){const a=r()*6.28,d=4+r()*13;this.blob(g,cx+Math.cos(a)*d,cy-3+Math.sin(a)*d*.7,6+r()*4,4+r()*4,pick(r,pal))}
+      for(let i=0;i<11;i++){const a=r()*6.28,d=4+r()*14;blob(cx+Math.cos(a)*d,cy-3+Math.sin(a)*d*.7,6+r()*5,4+r()*4,pick(r,pal))}
     };
     const palm=pal=>{
-      this.blob(g,cx,cy,5,5,'#563b27');
-      for(let i=0;i<9;i++){const a=6.28*i/9+r()*.18,len=13+r()*15,ex=cx+Math.cos(a)*len,ey=cy+Math.sin(a)*len*.78;g.strokeStyle=pick(r,pal.slice(1));g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();for(let t=.25;t<.9;t+=.18)p(g,cx+(ex-cx)*t-3,cy+(ey-cy)*t-2,5,4,pick(r,pal))}
+      blob(cx,cy,5,5,'#563b27');
+      for(let i=0;i<9;i++){const a=(Math.PI*2*i/9)+r()*.18,len=13+r()*15,ex=cx+Math.cos(a)*len,ey=cy+Math.sin(a)*len*.78;g.strokeStyle=pick(r,pal.slice(1));g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();for(let t=.25;t<.9;t+=.18)p(g,cx+(ex-cx)*t-3,cy+(ey-cy)*t-2,5,4,pick(r,pal))}
+      blob(cx,cy,3,3,'#b18a4c');
     };
-    const bush=(pal,dot)=>{
-      for(let i=0;i<11;i++){const a=r()*6.28,d=Math.sqrt(r())*.55;this.blob(g,cx+Math.cos(a)*w*d*.35,cy+Math.sin(a)*h*d*.35,5+r()*5,4+r()*4,pick(r,pal))}
-      for(let i=0;i<8;i++)p(g,cx+(r()-.5)*w*.5,cy+(r()-.5)*h*.45,2,2,dot);
+    const bush=(pal,dotCol)=>{
+      for(let i=0;i<13;i++){const a=r()*Math.PI*2,d=Math.sqrt(r())*.55;blob(cx+Math.cos(a)*w*d*.35,cy+Math.sin(a)*h*d*.35,5+r()*6,4+r()*5,pick(r,pal))}
+      for(let i=0;i<10;i++)p(g,cx+(r()-.5)*w*.55,cy+(r()-.5)*h*.5,2,2,dotCol);
     };
-    const grass=pal=>{for(let i=0;i<12;i++){const a=r()*6.28,len=5+r()*10;g.strokeStyle=pick(r,pal);g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);g.stroke()}};
-    const flower=col=>{for(let i=0;i<6;i++){const a=6.28*i/7,ex=cx+Math.cos(a)*(8+r()*5),ey=cy+Math.sin(a)*(8+r()*5);g.strokeStyle='#397c3e';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();this.blob(g,ex,ey,5,3,pick(r,PAL.fern.slice(1)))}this.blob(g,cx,cy-2,4,4,col);this.blob(g,cx,cy-2,1.5,1.5,'#f6dc6b')};
-    const lily=col=>{for(let i=0;i<3;i++){const x=cx+(i-1)*12;this.blob(g,x,cy+(i%2)*4,11,8,pick(r,PAL.water.slice(1,4)))}this.blob(g,cx,cy-6,4,4,col)};
-    const cactus=big=>{const th=big?6:4,ht=big?36:24,by=h-7;p(g,cx-(th>>1),by-ht,th,ht,PAL.cactus[2]);p(g,cx-th-2,by-ht*.6,th+2,th-1,PAL.cactus[1]);p(g,cx-th-2,by-ht*.6-8,th-1,9,PAL.cactus[2]);p(g,cx+(th>>1),by-ht*.44,th+2,th-1,PAL.cactus[1]);p(g,cx+(th>>1)+2,by-ht*.44-7,th-1,8,PAL.cactus[2])};
+    const flowerPlant=col=>{
+      for(let i=0;i<7;i++){const a=i*Math.PI*2/7,ex=cx+Math.cos(a)*(8+r()*6),ey=cy+Math.sin(a)*(8+r()*6);g.strokeStyle='#397c3e';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();blob(ex,ey,5,3,pick(r,PALETTES.fern.slice(1)))}
+      blob(cx,cy-2,4,4,col);blob(cx,cy-2,1.5,1.5,'#f6dc6b');
+    };
+    const waterLily=col=>{
+      for(let i=0;i<3;i++){const x=cx+(i-1)*12;blob(x,cy+(i%2)*4,11,8,pick(r,PALETTES.water.slice(1,4)));g.strokeStyle='#28664e';g.lineWidth=1;g.beginPath();g.moveTo(x,cy+(i%2)*4);g.lineTo(x+8,cy-2);g.stroke()}
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;blob(cx+Math.cos(a)*5,cy-6+Math.sin(a)*5,3,2,col)}
+      blob(cx,cy-6,2,2,'#f6d56b');
+    };
+    const grass=pal=>{for(let i=0;i<13;i++){const a=r()*Math.PI*2,len=5+r()*10;g.strokeStyle=pick(r,pal);g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*len,cy+Math.sin(a)*len);g.stroke()}};
+    const cactusTall=big=>{
+      const th=big?6:4,ht=big?36:24,by=h-7;
+      p(g,cx-(th>>1),by-ht,th,ht,PALETTES.cactus[2]);p(g,cx-(th>>1)+1,by-ht+1,1,ht-2,PALETTES.cactus[4]);disc(g,cx,by-ht,th>>1,PALETTES.cactus[3],th>>1);
+      p(g,cx-(big?9:6),by-ht*.62,big?9:6,th-1,PALETTES.cactus[1]);p(g,cx-(big?9:6),by-ht*.62-9,th-1,10,PALETTES.cactus[2]);
+      p(g,cx+(th>>1),by-ht*.44,big?8:5,th-1,PALETTES.cactus[1]);p(g,cx+(th>>1)+(big?5:2),by-ht*.44-8,th-1,9,PALETTES.cactus[2]);
+      if(big&&r()<.7)p(g,cx-1,by-ht-3,3,2,'#f25c54');
+    };
 
-    const fn={
-      samauma:()=>canopy(1,PAL.canopy),castanheira:()=>canopy(.82,PAL.canopy),seringueira:()=>canopy(.72,PAL.canopy),arvoreJovem:()=>canopy(.45,PAL.canopy),
-      jequitiba:()=>canopy(.95,PAL.atlantic),piuva:()=>canopy(.8,PAL.atlantic),quaresmeira:()=>canopy(.75,PAL.quaresmeira),
-      ipeAmarelo:()=>canopy(.76,PAL.ipe),juazeiro:()=>canopy(.76,PAL.dark),umbuzeiroSul:()=>canopy(.8,PAL.pampa),
-      pequizeiro:()=>twisted(PAL.cerrado),arvoreRetorcida:()=>twisted(PAL.cerrado),umbu:()=>twisted(PAL.caatingaDry),
-      arvoreSeca:()=>{g.strokeStyle='#7a6953';g.lineWidth=2.5;for(let i=0;i<6;i++){const a=-Math.PI+.3+i*.5,len=10+r()*8;g.beginPath();g.moveTo(cx,cy+4);g.lineTo(cx+Math.cos(a)*len,cy-2+Math.sin(a)*len);g.stroke()}},
-      araucaria:()=>{g.strokeStyle='#4e321b';g.lineWidth=3;for(let i=0;i<7;i++){const a=-Math.PI+.35+i*.42,ex=cx+Math.cos(a)*26,ey=cy-6+Math.sin(a)*12;g.beginPath();g.moveTo(cx,cy+8);g.lineTo(ex,ey);g.stroke();this.blob(g,ex,ey,8,4,pick(r,PAL.atlantic.slice(1,4)))}},
-      palmeira:()=>palm(PAL.palm),buriti:()=>palm(PAL.cerrado),palmito:()=>palm(PAL.atlantic),
-      mandacaruGrande:()=>cactus(true),mandacaru:()=>cactus(false),
-      xiqueXique:()=>{for(let i=-2;i<=2;i++)p(g,cx+i*5-2,h-6-Math.abs(i)*2-10,4,10,PAL.cactus[2])},
-      macambira:()=>{for(let i=0;i<10;i++){const a=i*6.28/10,len=9+r()*5;g.strokeStyle=i%2?'#6b8e3e':'#9ab856';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy+2);g.lineTo(cx+Math.cos(a)*len,cy+2+Math.sin(a)*len*.75);g.stroke()}},
-      arbusto:()=>bush(PAL.dark,'#a8c85a'),arbustoCerrado:()=>bush(PAL.cerrado,'#ffe169'),arbustoSeco:()=>bush(PAL.caatingaDry,'#d9c58f'),arbustoPampa:()=>bush(PAL.pampa,'#c59be8'),frutos:()=>bush(PAL.dark,'#e8b83f'),
-      samambaia:()=>{for(let i=0;i<8;i++){const a=i*Math.PI/4,ex=cx+Math.cos(a)*14,ey=cy+Math.sin(a)*14;g.strokeStyle=PAL.fern[1];g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();this.blob(g,ex,ey,4,3,PAL.fern[3])}},
-      heliconia:()=>flower('#e85c38'),bromelia:()=>flower('#e4a33c'),florCerrado:()=>flower('#ffd43b'),florPampa:()=>flower('#a66ee8'),
-      'vitóriaRegia':()=>lily('#ef9fca'),aguape:()=>lily('#b37be8'),
-      capim:()=>grass(PAL.fern),capimDourado:()=>grass(PAL.ipe),capimSeco:()=>grass(PAL.caatingaDry),capimPampa:()=>grass(PAL.pampa),
-      'cipó':()=>{g.strokeStyle='#28633a';g.lineWidth=3;g.beginPath();g.moveTo(3,cy+8);g.bezierCurveTo(w*.25,2,w*.7,h-3,w-4,cy-7);g.stroke()}
+    const map={
+      samauma:()=>treeCanopy(1.0,PALETTES.canopy),castanheira:()=>treeCanopy(.82,PALETTES.canopy),seringueira:()=>treeCanopy(.72,PALETTES.canopy),arvoreJovem:()=>treeCanopy(.45,PALETTES.canopy),
+      jequitiba:()=>treeCanopy(.95,PALETTES.atlantic),piuva:()=>treeCanopy(.8,PALETTES.atlantic),quaresmeira:()=>treeCanopy(.75,PALETTES.quaresmeira),
+      pequizeiro:()=>twistedCanopy(PALETTES.cerrado),arvoreRetorcida:()=>twistedCanopy(PALETTES.cerrado),ipeAmarelo:()=>treeCanopy(.76,PALETTES.ipe),
+      juazeiro:()=>treeCanopy(.76,PALETTES.dark),umbu:()=>twistedCanopy(PALETTES.caatingaDry),
+      arvoreSeca:()=>{g.strokeStyle='#7a6953';g.lineWidth=3;g.beginPath();g.moveTo(cx,cy+14);g.lineTo(cx,cy+2);g.stroke();g.lineWidth=2;for(let i=0;i<6;i++){const a=-Math.PI+.3+i*.5,len=10+r()*8;g.beginPath();g.moveTo(cx,cy+4);g.lineTo(cx+Math.cos(a)*len,cy+2+Math.sin(a)*len);g.stroke()}},
+      umbuzeiroSul:()=>treeCanopy(.8,PALETTES.pampa),
+      araucaria:()=>{g.strokeStyle='#4e321b';g.lineWidth=3;for(let i=0;i<7;i++){const a=-Math.PI+.35+i*.42,ex=cx+Math.cos(a)*26,ey=cy-6+Math.sin(a)*12;g.beginPath();g.moveTo(cx,cy+8);g.lineTo(ex,ey);g.stroke();blob(ex,ey,8,4,pick(r,PALETTES.atlantic.slice(1,4)));blob(ex,ey-1,5,2,PALETTES.atlantic[4])}blob(cx,cy-12,11,5,PALETTES.atlantic[3])},
+      palmeira:()=>palm(PALETTES.palm),buriti:()=>palm(PALETTES.cerrado),palmito:()=>palm(PALETTES.atlantic),
+      mandacaruGrande:()=>cactusTall(true),mandacaru:()=>cactusTall(false),
+      xiqueXique:()=>{for(let i=-2;i<=2;i++){const bx=cx+i*5,by=h-6-Math.abs(i)*2;p(g,bx-2,by-10,4,10,PALETTES.cactus[i%2?2:1]);p(g,bx-1,by-9,1,8,PALETTES.cactus[4]);if(Math.abs(i)===1)p(g,bx-1,by-12,2,2,'#ffd166')}},
+      macambira:()=>{for(let i=0;i<10;i++){const a=i*Math.PI*2/10,len=9+r()*5;g.strokeStyle=i%2?'#6b8e3e':'#9ab856';g.lineWidth=2;g.beginPath();g.moveTo(cx,cy+2);g.lineTo(cx+Math.cos(a)*len,cy+2+Math.sin(a)*len*.75);g.stroke()}blob(cx,cy+1,3,3,'#d94e34')},
+      arbusto:()=>bush(PALETTES.dark,'#a8c85a'),arbustoCerrado:()=>bush(PALETTES.cerrado,'#ffe169'),arbustoSeco:()=>bush(PALETTES.caatingaDry,'#d9c58f'),arbustoPampa:()=>bush(PALETTES.pampa,'#c59be8'),
+      samambaia:()=>{for(let i=0;i<8;i++){const a=i*Math.PI/4,ex=cx+Math.cos(a)*14,ey=cy+Math.sin(a)*14;g.strokeStyle=PALETTES.fern[1];g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();for(let t=.2;t<1;t+=.2){const px=cx+(ex-cx)*t,py=cy+(ey-cy)*t,side=4+r()*3;blob(px-Math.sin(a)*side,py+Math.cos(a)*side,3,2,pick(r,PALETTES.fern));blob(px+Math.sin(a)*side,py-Math.cos(a)*side,3,2,pick(r,PALETTES.fern))}}},
+      heliconia:()=>flowerPlant('#e85c38'),bromelia:()=>flowerPlant('#e4a33c'),florCerrado:()=>flowerPlant('#ffd43b'),florPampa:()=>flowerPlant('#a66ee8'),
+      'vitóriaRegia':()=>waterLily('#ef9fca'),aguape:()=>waterLily('#b37be8'),
+      capim:()=>grass(PALETTES.fern),capimDourado:()=>grass(PALETTES.ipe),capimSeco:()=>grass(PALETTES.caatingaDry),capimPampa:()=>grass(PALETTES.pampa),
+      'cipó':()=>{g.strokeStyle='#28633a';g.lineWidth=3;g.beginPath();g.moveTo(3,cy+8);g.bezierCurveTo(w*.25,2,w*.7,h-3,w-4,cy-7);g.stroke();for(let i=0;i<8;i++)blob(5+r()*(w-10),cy+(r()-.5)*h*.65,4,2.5,pick(r,PALETTES.fern.slice(1)))},
+      frutos:()=>{bush(PALETTES.dark,'#a8c85a');const fr=['#d94b38','#e8b83f','#6d9c37','#7b4b91'];for(let i=0;i<5;i++){const x=w/2+(r()-.5)*19,y=h/2+(r()-.5)*15;blob(x,y,2.5,2.5,pick(r,fr));p(g,x-1,y-2,1,1,'#f4d58b')}}
     };
-    (fn[type]??fn.arbusto)();
+    (map[type]??map.arbusto)();
+    crispSprite(c,['samauma','castanheira','seringueira','arvoreJovem','jequitiba','piuva','quaresmeira','pequizeiro','arvoreRetorcida','ipeAmarelo','juazeiro','umbu','umbuzeiroSul','araucaria','arbusto','arbustoCerrado','arbustoSeco','arbustoPampa','frutos'].includes(type));
     outlinePx(c,'#0c1f10');
     return c;
   }
 }
 let flora=new FloraBiomas({pixelScale:2,seed:2026});
 
-/* ==================== SHEETS: ONÇA, BOTO, PREGUIÇA & JACARÉ ==================== */
+/* ==================== SPRITESHEETS: ONÇA, BOTO, PREGUIÇA & JACARÉ ==================== */
 const JAGUAR_SHEET_SRC='./onca_animacoes.png',JAGUAR_SCALE=0.62,JAGUAR_FACES=1;
 const jaguarRows={walk:[],run:[],front:[],back:[],rest:[],ready:false};
 const BOTO={img:new Image(),ok:false};
 BOTO.img.onload=()=>{BOTO.ok=true};BOTO.img.src='./boto_animacoes.png';
 
 const SLOTHS={crawl_to_sit:{frames:[],ready:false},climb:{frames:[],ready:false},sleep:{frames:[],ready:false},walk_side:{frames:[],ready:false},hang_a:{frames:[],ready:false},hang_b:{frames:[],ready:false},walk_back:{frames:[],ready:false}};
-loadSheetMap(SLOTHS,k=>`${k}.png`,{targetHeight:9,maxScale:0.14,minArea:16});
+loadSheetMap(SLOTHS,k=>`${k}.png`,{targetHeight:10,maxScale:0.15,minArea:16});
 
 const JACARE_SHEETS={
   river:{file:'Jacaré no rio.png',frames:[],ready:false},
@@ -266,7 +336,7 @@ loadSheetMap(JACARE_SHEETS,k=>JACARE_SHEETS[k].file,{targetHeight:15,maxScale:0.
 
 function getJacareFrame(a,speed){
   const inWater=isWater(a.x,a.y),nearShore=Math.abs(a.y-waterTop(a.x))<26,vert=Math.abs(a.vy)>Math.abs(a.vx)*1.25;
-  let key=inWater?'river':'walk';
+  let key='river';
   if(a.state==='resting'||speed<2)key=inWater?'river':'rest';
   else if(inWater){const diving=((a.phase/28)%1)>.62;key=diving?'dive':nearShore?'water_io':vert?(a.vy<0?'back':'front'):'river'}
   else key=nearShore?'water_io':vert?(a.vy<0?'back':'front'):'walk';
@@ -284,6 +354,8 @@ function getSlothFrame(a,speed){
   else if(a.state==='hiding'||a.state==='resting'||(a.state==='idle'&&speed<=1.5))key='sleep';
   else if(a.state==='eat'||a.state==='drink')key='crawl_to_sit';
   else if(speed>2.0)key=Math.abs(a.vy)>Math.abs(a.vx)*1.2&&a.vy<0?'walk_back':'walk_side';
+  else if(Math.sin(a.phase*.2)>.55)key=Math.sin(a.phase*.45)>0?'hang_a':'hang_b';
+  else if(Math.sin(a.phase*.2)<-.55)key='climb';
   const en=SLOTHS[key];
   return en?.ready&&en.frames.length?{frame:en.frames[Math.floor(a.phase*.45)%en.frames.length]}:null;
 }
@@ -295,14 +367,14 @@ function getSlothFrame(a,speed){
     const id=g.getImageData(0,0,c.width,c.height),d=id.data;
     for(let i=0;i<d.length;i+=4){const r=d[i],gr=d[i+1],b=d[i+2];if((r>238&&gr>238&&b>238)||(r>205&&gr<65&&b>205))d[i+3]=0}
     g.putImageData(id,0,0);
-    const cols=8,rows=5,fw=Math.floor(c.width/cols),fh=Math.floor(c.height/rows),names=['walk','run','front','back','rest'];
+    const cols=8,rows=5,fw=Math.floor(c.width/cols),fh=Math.floor(c.height/rows),rowNames=['walk','run','front','back','rest'];
     const bbox=(cx,cy)=>{const dd=g.getImageData(cx*fw,cy*fh,fw,fh).data;let x0=fw,y0=fh,x1=-1,y1=-1;for(let y=0;y<fh;y++)for(let x=0;x<fw;x++)if(dd[(y*fw+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}};
-    names.forEach((name,r)=>{
+    rowNames.forEach((name,r)=>{
       const boxes=Array.from({length:cols},(_,k)=>bbox(k,r));
       const W=Math.ceil(Math.max(...boxes.map(b=>b?b.w:1))*JAGUAR_SCALE)+4,H=Math.ceil(Math.max(...boxes.map(b=>b?b.h:1))*JAGUAR_SCALE)+4;
-      jaguarRows[name]=boxes.map(bx=>{
+      jaguarRows[name]=boxes.map((bx,k)=>{
         const[fc,fg]=cv(W,H);
-        if(bx){const dw=Math.max(1,Math.round(bx.w*JAGUAR_SCALE)),dh=Math.max(1,Math.round(bx.h*JAGUAR_SCALE));fg.imageSmoothingEnabled=true;fg.drawImage(c,k=bx.x,bx.y,bx.w,bx.h,((W-dw)>>1),H-dh-2,dw,dh);const fd=fg.getImageData(0,0,W,H),a=fd.data;for(let i=3;i<a.length;i+=4)a[i]=a[i]>110?255:0;fg.putImageData(fd,0,0);outlinePx(fc,'#1a1008')}
+        if(bx){const dw=Math.max(1,Math.round(bx.w*JAGUAR_SCALE)),dh=Math.max(1,Math.round(bx.h*JAGUAR_SCALE));fg.imageSmoothingEnabled=true;fg.imageSmoothingQuality='high';fg.drawImage(c,k*fw+bx.x,r*fh+bx.y,bx.w,bx.h,((W-dw)>>1),H-dh-2,dw,dh);const fd=fg.getImageData(0,0,W,H),a=fd.data;for(let i=3;i<a.length;i+=4)a[i]=a[i]>110?255:0;fg.putImageData(fd,0,0);outlinePx(fc,'#1a1008')}
         return fc;
       });
     });
@@ -318,17 +390,17 @@ function getJaguarAnimFrame(a,speed){
   return frames?.length?{frame:frames[speed<=4&&rowKey==='walk'?0:(Math.floor(a.phase*1.7)%frames.length)],rowKey}:null;
 }
 
-/* ==================== ESTADO & FAUNA ==================== */
+/* ==================== ESTADO DO MUNDO & FAUNA ==================== */
 const state={worldW:2100,worldH:1480,biomeId:'amazonia',charType:'male',player:{x:440,y:460,targetX:null,targetY:null,walkFrame:0,dx:0,dy:1,moving:false,inWater:false},ambientAnimals:[],hidingSpots:[],trees:[],nests:[],obs:[],pebbles:[],flowers:[],riverFlora:[],motes:[],keys:{},dpadDir:null,effects:[],time:0,transitionCool:0,bake:null};
 const currentBiome=()=>BIOMES[state.biomeId]||BIOMES.amazonia;
 
 function waterTop(x){
-  const m=currentBiome().waterMode;
-  if(m==='south_river')return state.worldH-210+Math.sin(x*.011)*16+Math.sin(x*.042+1)*6;
-  if(m==='wetland_marsh')return state.worldH-290+Math.sin(x*.009)*48+Math.cos(x*.023)*18;
-  if(m==='coastal_river')return state.worldH-195+Math.sin(x*.013)*22;
-  if(m==='vereda_stream')return state.worldH-150+Math.sin(x*.014)*28;
-  if(m==='pampa_stream')return state.worldH-155+Math.sin(x*.01)*18;
+  const bm=currentBiome();
+  if(bm.waterMode==='south_river')return state.worldH-210+Math.sin(x*.011)*16+Math.sin(x*.042+1)*6;
+  if(bm.waterMode==='wetland_marsh')return state.worldH-290+Math.sin(x*.009)*48+Math.cos(x*.023)*18;
+  if(bm.waterMode==='coastal_river')return state.worldH-195+Math.sin(x*.013)*22;
+  if(bm.waterMode==='vereda_stream')return state.worldH-150+Math.sin(x*.014)*28;
+  if(bm.waterMode==='pampa_stream')return state.worldH-155+Math.sin(x*.01)*18;
   return state.worldH-125+Math.sin(x*.02)*24;
 }
 const isWater=(x,y)=>y>=waterTop(x)+3;
@@ -339,6 +411,7 @@ const PREY={cutia:1,capivara:1,preguica_comum:1,prea:1,tatu:1,calango:1};
 const EATERS={capivara:1,cutia:1,preguica_comum:1,tucano:1,arara_comum:1,arara_azul:1,prea:1,ema:1,mico_leao:1,tatu:1,asa_branca:1,quero_quero:1};
 const DRINKERS={capivara:1,cutia:1,onca:1,garca_fauna:1,tuiuiu:1,lobo_guara:1,graxaim:1,prea:1,tatu:1,ema:1,seriema:1,carcara:1,quero_quero:1,asa_branca:1,mico_leao:1,preguica_comum:1};
 const TREE_BIRDS={tucano:1,arara_comum:1,arara_azul:1,asa_branca:1,carcara:1};
+const getCanopyScreenY=t=>t.y-(['palmeira','buriti','palmito'].includes(t.canopyType)?22:flora.dimensions(t.canopyType).h*.40*t.scale+10);
 
 const AN={
   capivara:{label:'Capivara',t:'quad',bw:9,bh:5,c:['#4f3018','#9e6b38','#cfa068'],hd:4,leg:3,ear:2,snout:3,tail:1},
@@ -368,46 +441,106 @@ const AN={
   morpho:{label:'Borboleta Morpho-Azul',t:'fly',c:['#082461','#3391ff','#cce9ff']}
 };
 
+const ACC={
+  onca:(g,G)=>{const{cx,cy,hx,hy,s,d,m,sit}=G,ty=cy+(sit?1:-1);p(g,cx-s.bw+2,cy+s.bh-2,s.bw*2-4,2,'#fcf3dc');for(let r=0;r<2;r++)for(let k=-s.bw+2+(r?2:0);k<s.bw-2;k+=4){const y=cy-s.bh+1+r*3;p(g,cx+k,y,3,3,d);p(g,cx+k+1,y+1,1,1,m)}for(let k=0;k<s.tail;k+=2)p(g,cx-s.bw-s.tail+1+k,ty-(k>4?1:0),2,2,k>5?'#1f1005':d);p(g,hx+s.hd+s.snout-2,hy,1,1,'#f28888');p(g,hx+s.hd-1,hy+1,s.snout,1,'#fcf3dc');p(g,hx-1,hy-s.hd-1,2,2,d);p(g,hx,hy-s.hd,1,1,'#f5a4a4');p(g,hx-2,hy-1,1,1,d);p(g,hx,hy+2,1,1,d);p(g,cx-s.bw+1,G.gy-1,2,1,'#fcf3dc');p(g,cx+s.bw-2,G.gy-1,2,1,'#fcf3dc')},
+  lobo_guara:(g,G)=>{const{cx,cy,hx,hy,s,gy}=G;p(g,cx+2,cy-s.bh,4,3,'#1f140e');p(g,cx-s.bw+1,gy-3,2,3,'#1f140e');p(g,cx+s.bw-2,gy-3,2,3,'#1f140e');p(g,hx+s.hd,hy,2,1,'#1f140e');p(g,cx-s.bw-s.tail,cy,3,2,'#fcf6e8')},
+  tamandua:(g,G)=>{const{cx,cy,s}=G;p(g,cx-2,cy-1,6,2,'#1f1d1b');p(g,cx-s.bw-s.tail,cy-2,s.tail,4,'#36322e')},
+  tuiuiu:(g,G)=>{const{hx,hy}=G;p(g,hx-3,hy+1,3,3,'#1f1f1f');p(g,hx-3,hy+4,3,2,'#d93829')},
+  capivara:(g,G)=>{const{cx,cy,hx,hy,s,l,d}=G;p(g,hx+s.hd+s.snout-3,hy-2,3,4,'#2b1709');p(g,hx+s.hd+s.snout-3,hy-2,1,1,'#755236');p(g,hx+s.hd-1,hy+2,3,1,l);p(g,cx-s.bw+2,cy+s.bh-2,s.bw*2-4,1,l);p(g,hx-1,hy-s.hd,2,2,d);p(g,hx-1,hy-s.hd,1,1,'#966340');for(let k=-s.bw+3;k<s.bw-2;k+=3)p(g,cx+k,cy-s.bh+1,1,2,'#6e4122')},
+  preguica_comum:(g,G)=>{const{cy,hx,hy,gy,legH,d}=G;p(g,hx-1,cy,2,legH+3,d);p(g,hx-2,gy,3,1,'#f2e7ca');p(g,hx,hy-1,2,1,'#261c14')},
+  cutia:(g,G)=>{const{cx,cy,s,l,hx,hy}=G;p(g,cx-s.bw,cy-1,2,2,l);p(g,hx+1,hy+1,2,1,l)},
+  tucano:(g,G)=>{const{hx,hy}=G;p(g,hx-1,hy,3,2,'#ffd63b');p(g,hx+2,hy,4,2,'#f7831b');p(g,hx+6,hy,2,2,'#111');p(g,hx-3,hy+1,2,3,'#fff')},
+  arara_comum:(g,G)=>{const{cx,cy,hx,hy}=G;p(g,hx-2,hy-1,2,2,'#f7f2e6');p(g,cx-s.bw-4,cy+1,2,7,'#2b72e0');p(g,cx-s.bw-2,cy+1,2,7,'#e83628')},
+  arara_azul:(g,G)=>{const{cx,cy,hx,hy}=G;p(g,hx+1,hy+1,2,1,'#ffd43b');p(g,hx-1,hy,2,1,'#ffd43b');p(g,cx-s.bw-5,cy+1,2,8,'#1f6feb');p(g,cx-s.bw-3,cy+1,2,8,'#58a6ff')},
+  garca_fauna:(g,G)=>{const{cx,cy}=G;p(g,cx-s.bw-2,cy-2,4,1,'#fff');p(g,cx-s.bw-3,cy-1,3,1,'#e3ece8')},
+  jacare_comum:(g,G)=>{const{x0,y0,s,d,m}=G;for(let i=1;i<s.len;i+=2)p(g,x0+i,y0-1,1,1,d);p(g,x0+s.len+1,y0-1,2,2,m);p(g,x0+2,y0+s.th-1,s.len-3,1,'#d9eba6')},
+  boto:(g,G)=>{const{x0,y0,s,l,m}=G;p(g,x0+(s.len>>1)-1,y0-4,3,4,m);p(g,x0+(s.len>>1)-1,y0-4,1,3,l);p(g,x0+s.len+1,y0,4,1,m);p(g,x0+s.len+1,y0+1,3,1,l);p(g,x0+s.len,y0-1,1,1,'#1a1008')},
+  lambari:(g,G)=>p(g,G.cx-G.hl+1,G.cy,G.hl*2-2,1,'#eef9ff')
+};
+
 function animalSprite(kind,f){
   return getCache(animalCache,'br_an_'+kind+f,()=>{
-    const s=AN[kind]||AN.cutia,[c,g]=cv(42,36),gy=29,cx=19,[d,m,l]=s.c,sit=f===0&&s.t!=='fish'&&s.t!=='fly',fly=f===3&&s.canFly;
+    const s=AN[kind]||AN.cutia,[c,g]=cv(42,36),gy=29,cx=19,[d,m,l]=s.c,sit=f===0&&s.t!=='fish'&&s.t!=='fly',fly=f===3&&s.canFly,G={s,d,m,l,cx,gy,f,sit,fly};
+    const sd=shade(m,-.26),hl=shade(m,.26),dl=shade(d,.22);
     if(s.t==='quad'){
-      const legH=sit?2:s.leg,cy=gy-legH-s.bh+(sit?2:0),hx=cx+s.bw,hy=cy-(s.bh>>1)+(sit?2:0);
-      [[cx-s.bw+1,0],[cx-s.bw+4,1],[cx+s.bw-5,1],[cx+s.bw-2,0]].forEach(([x,a],i)=>p(g,x,gy-Math.max(1,legH-(!sit&&a===(f===1?1:0)?1:0)),2,Math.max(1,legH-(!sit&&a===(f===1?1:0)?1:0)),i%2?shade(d,.22):d));
+      const legH=sit?2:s.leg,cy=gy-legH-s.bh+(sit?2:0),lf=f===1?1:0;
+      [[cx-s.bw+1,0],[cx-s.bw+4,1],[cx+s.bw-5,1],[cx+s.bw-2,0]].forEach(([x,a],i)=>{const lh=Math.max(1,legH-(!sit&&a===lf?1:0));p(g,x,gy-lh,2,lh,i%2?dl:d);p(g,x,gy-1,3,1,d)});
       if(s.tail)p(g,cx-s.bw-s.tail+1,cy+(sit?1:-1),s.tail,2,d);
-      disc(g,cx,cy,s.bw+1,d,s.bh+1);disc(g,cx,cy-1,s.bw,m,s.bh);disc(g,cx-1,cy-2,Math.max(1,s.bw-4),l,Math.max(1,s.bh-3));
-      disc(g,hx,hy,s.hd+1,d);disc(g,hx,hy,s.hd,m);p(g,hx+s.hd-1,hy-1,s.snout,s.hd-1,m);p(g,hx+1,hy-2,2,2,'#111');
-      if(kind==='onca'){for(let r=0;r<2;r++)for(let k=-s.bw+2+(r?2:0);k<s.bw-2;k+=4)p(g,cx+k,cy-s.bh+1+r*3,2,2,d)}
-      if(kind==='preguica_comum')p(g,hx-1,cy,2,legH+3,d);
-    }else if(s.t==='bird'){
-      const legH=fly||sit?1:s.leg,cy=gy-legH-s.bh+(sit?2:0),hx=cx+s.bw,hy=cy-s.bh-(sit?Math.max(1,s.neck-3):s.neck);
-      if(!fly){p(g,cx-1,gy-legH,1,legH,'#d4a24a');p(g,cx+2,gy-legH,1,legH,'#d4a24a')}
-      if(s.tail)p(g,cx-s.bw-2,cy,2,s.tail,d);
-      p(g,hx-3,hy,2,cy-hy,m);disc(g,cx,cy,s.bw+1,d,s.bh+1);disc(g,cx,cy-1,s.bw,m,s.bh);disc(g,cx-1,cy-2,Math.max(1,s.bw-3),l,Math.max(1,s.bh-3));
-      p(g,hx-1,hy,s.bk||3,s.bkh||1,s.beak||'#444');p(g,hx-2,hy-1,2,2,'#111');
+      disc(g,cx,cy,s.bw+1,d,s.bh+1);disc(g,cx,cy-1,s.bw,m,s.bh);disc(g,cx-s.bw+3,cy+1,3,sd,Math.max(2,s.bh-2));disc(g,cx+s.bw-3,cy+1,3,sd,Math.max(2,s.bh-2));
+      disc(g,cx-1,cy-2,Math.max(1,s.bw-4),l,Math.max(1,s.bh-3));p(g,cx-s.bw+3,cy-s.bh,s.bw*2-6,1,hl);
+      const hx=cx+s.bw,hy=cy-(s.bh>>1)+(sit?2:0);
+      disc(g,hx,hy,s.hd+1,d);disc(g,hx,hy,s.hd,m);disc(g,hx-1,hy-1,Math.max(1,s.hd-2),hl);
+      p(g,hx+s.hd-1,hy-1,s.snout,s.hd-1,m);p(g,hx+s.hd-1,hy,s.snout,1,l);p(g,hx+s.hd+s.snout-2,hy-1,1,2,'#1a1008');
+      p(g,hx+1,hy-2,2,2,'#111');p(g,hx+1,hy-2,1,1,'#fff');
+      if(s.ear){p(g,hx-1,hy-s.hd-s.ear+1,2,s.ear,d);p(g,hx-1,hy-s.hd-s.ear+2,1,Math.max(1,s.ear-1),'#e09180')}
+      Object.assign(G,{cy,hx,hy,legH});
     }else if(s.t==='long'){
       const y0=gy-s.th-2,x0=cx-(s.len>>1)-2;
-      for(let i=0;i<s.len;i++)p(g,x0+i,y0,1,s.th,m);
-      p(g,x0+s.len,y0+((s.th/3)|0),3+(s.th>>1),s.th-1,m);p(g,x0+s.len,y0,2,2,'#ffd23f');
+      for(let i=0;i<s.len;i++){const th=i<4?Math.max(1,s.th-(4-i)):s.th;p(g,x0+i,y0+s.th-th-1,1,th+1,d);p(g,x0+i,y0+s.th-th,1,th,m);p(g,x0+i,y0+s.th-th,1,1,l)}
+      p(g,x0+s.len,y0+((s.th/3)|0),3+(s.th>>1),s.th-1,m);p(g,x0+s.len,y0,2,2,'#ffd23f');p(g,x0+s.len,y0,1,1,'#111');
+      if(!sit)[x0+3,x0+s.len-5].forEach(x=>p(g,x+(f===1?1:0),gy-2,2,2,d));
+      Object.assign(G,{x0,y0});
+    }else if(s.t==='bird'){
+      const legH=fly||sit?1:s.leg,cy=gy-legH-s.bh+(sit?2:0),hx=cx+s.bw,hy=cy-s.bh-(sit?Math.max(1,s.neck-3):s.neck);
+      if(!fly){p(g,cx-1+(f===1?1:0),gy-legH,1,legH,'#d4a24a');p(g,cx+2-(f===1?1:0),gy-legH,1,legH,'#d4a24a');p(g,cx-2+(f===1?1:0),gy-1,3,1,'#d4a24a');p(g,cx+1-(f===1?1:0),gy-1,3,1,'#d4a24a')}
+      if(s.tail)p(g,cx-s.bw-2,cy,2,s.tail,d);
+      p(g,hx-3,hy,2,cy-hy,m);disc(g,hx-2,hy,2,m);
+      disc(g,cx,cy,s.bw+1,d,s.bh+1);disc(g,cx,cy-1,s.bw,m,s.bh);disc(g,cx-1,cy-2,Math.max(1,s.bw-3),l,Math.max(1,s.bh-3));
+      p(g,cx-s.bw+2,cy-s.bh,s.bw*2-4,1,hl);
+      if(fly){disc(g,cx-1,cy-2,s.bw+2,s.wing||l,3);p(g,cx-4,cy-5,5,2,l);for(let k=0;k<s.bw+2;k+=2)p(g,cx-s.bw+k,cy-1,1,2,d)}
+      else{if(s.wing)disc(g,cx-1,cy+1,s.bw-1,s.wing,s.bh-2);for(let k=0;k<s.bw-1;k+=2)p(g,cx-s.bw+2+k,cy,1,2,d)}
+      p(g,hx-1,hy,s.bk||3,s.bkh||1,s.beak||'#444');p(g,hx-2,hy-1,2,2,'#111');p(g,hx-2,hy-1,1,1,'#fff');
+      Object.assign(G,{cy,hx,hy,legH});
     }else if(s.t==='fish'){
-      const hl2=s.len>>1;disc(g,cx,17,hl2+1,d,4);disc(g,cx,17,hl2,m,3);disc(g,cx,17,hl2-1,l,1);
+      const cy=17,hl2=s.len>>1;disc(g,cx,cy,hl2+1,d,4);disc(g,cx,cy,hl2,m,3);disc(g,cx,cy,hl2-1,l,1);p(g,cx-hl2-2,cy-2+(f===1?1:-1),2,4,d);p(g,cx+hl2-2,cy-1,1,1,'#111');
+      Object.assign(G,{cy,hl:hl2});
     }else{
       const o=f===1?5:3;disc(g,cx-3,15,4,d,o+1);disc(g,cx-3,15,3,m,o);disc(g,cx+3,15,4,d,o+1);disc(g,cx+3,15,3,m,o);
+      p(g,cx-5,14,1,1,l);p(g,cx+5,14,1,1,l);p(g,cx-3,12,1,1,l);p(g,cx+3,12,1,1,l);p(g,cx,13,1,6,'#111');
     }
+    if(ACC[kind])ACC[kind](g,G);
     outlinePx(c,'#1a1008');return c;
   });
 }
 
 function heroSprite(dir,step,fem,swimming=false){
   return getCache(spriteCache,`h_br_${dir}${step}${fem?1:0}${swimming?'_sw':''}`,()=>{
-    const[c,g]=cv(24,32),cx=12,bob=step%2?-1:0,a=step===1?2:0,b=step===3?2:0,sw=step===1?2:step===3?-2:0;
-    const t=(swimming?16:14)+bob,h=(swimming?12:9)+bob,jk=fem?'#a8325a':'#1f6f8b',hair='#7a3f1e',skin='#f6c9a0';
-    if(!swimming){p(g,cx-4,21,3,6-a,'#b98d5c');p(g,cx+1,21,3,6-b,'#b98d5c');p(g,cx-5,27-a,4,3,'#5a3418');p(g,cx+1,27-b,4,3,'#5a3418')}
-    p(g,cx-5+sw*.3,t,10,swimming?5:7,jk);
-    disc(g,cx,h,6,hair,6);disc(g,cx,h+2,4,skin,4);
-    p(g,cx-6,h-4,12,2,'#e8b030');
-    if(dir!=='up'){p(g,cx-2,h+1,1,2,'#111');p(g,cx+2,h+1,1,2,'#111')}
-    if(fem){p(g,cx-7,h+2,2,5,hair);p(g,cx+5,h+2,2,5,hair)}
+    const[c,g]=cv(24,32),cx=12,hair='#7a3f1e',hairD='#4e2410',hairH='#b06a34',skin='#f6c9a0',skinD='#d99c74',gold='#e8b030',goldD='#a8741c',lens='#8ee0ff',strap='#3a2214';
+    const jk=fem?'#a8325a':'#1f6f8b',jkD=fem?'#7a2142':'#154d63',jkH=fem?'#d4587f':'#3fa0bd',shirt='#f4e6c8',pant='#b98d5c',pantD='#8c6540',boot='#5a3418',bootD='#3a2010',glove='#6b4226',belt='#4a2a14';
+    const bob=step%2?-1:0,a=step===1?2:0,b=step===3?2:0,la=step===1?1:step===3?-1:0,sw=step===1?2:step===3?-2:0;
+    const t=(swimming?16:14)+bob,h=(swimming?12:9)+bob;
+    const spikes=()=>{p(g,cx-6,h-8,2,2,hair);p(g,cx-2,h-9,3,2,hairH);p(g,cx+2,h-8,3,2,hair);p(g,cx+5,h-7,2,2,hairD);p(g,cx-3,h-6,3,1,hairH);p(g,cx+1,h-5,2,1,hairH)};
+    const ring=(x,y)=>{p(g,x,y,4,4,gold);p(g,x+1,y+1,2,2,lens);p(g,x,y+3,4,1,goldD)};
+    if(dir==='down'||dir==='up'){
+      if(!swimming){p(g,cx-4,21,3,6-a,pant);p(g,cx+1,21,3,6-b,pant);p(g,cx-4,21,1,6-a,pantD);p(g,cx+3,21,1,6-b,pantD);p(g,cx-5,27-a,4,3,boot);p(g,cx+1,27-b,4,3,boot);p(g,cx-5,29-a,4,1,bootD);p(g,cx+1,29-b,4,1,bootD)}
+      const armOut=swimming?2:0;
+      p(g,cx-7-armOut,t+1+la,2,5,jk);p(g,cx-7-armOut,t+1+la,1,5,jkD);p(g,cx-7-armOut,t+6+la,2,2,glove);
+      p(g,cx+5+armOut,t+1-la,2,5,jk);p(g,cx+6+armOut,t+1-la,1,5,jkD);p(g,cx+5+armOut,t+6-la,2,2,glove);
+      p(g,cx-5,t,10,swimming?5:7,jk);p(g,cx-5,t,2,swimming?5:7,jkD);p(g,cx+3,t,2,swimming?5:7,jkD);p(g,cx-3,t,3,2,jkH);
+      if(!swimming)p(g,cx-5,t+6,10,2,belt);
+      if(dir==='down'){
+        p(g,cx-1,t,2,4,shirt);disc(g,cx,h-1,7,hair,6);disc(g,cx,h+2,5,skin,4);
+        p(g,cx-5,h-2,10,1,hair);p(g,cx-5,h-1,3,1,hair);p(g,cx-1,h-1,2,1,hair);p(g,cx+3,h-1,2,1,hair);
+        spikes();p(g,cx-6,h-4,12,2,strap);ring(cx-5,h-6);ring(cx+1,h-6);
+        p(g,cx-3,h+1,1,2,'#1a1008');p(g,cx+2,h+1,1,2,'#1a1008');p(g,cx-3,h+1,1,1,'#fff');p(g,cx+2,h+1,1,1,'#fff');
+        p(g,cx-4,h+3,1,1,'#ef9c7c');p(g,cx+3,h+3,1,1,'#ef9c7c');p(g,cx,h+4,1,1,skinD);
+        if(fem){p(g,cx-7,h+2,2,4,hair);p(g,cx+5,h+2,2,4,hair)}
+      }else{
+        disc(g,cx,h,7,hair,6);spikes();p(g,cx-2,h+2,4,2,hairD);p(g,cx-6,h-2,12,2,strap);ring(cx-6,h-6);
+        p(g,cx-2,h+6,4,1,skinD);if(fem){p(g,cx-7,h+2,2,5,hair);p(g,cx+5,h+2,2,5,hair)}
+      }
+    }else{
+      if(!swimming){const bx=cx-3-sw,fx=cx-1+sw;p(g,bx,21,3,6,pantD);p(g,bx,27,4,3,bootD);p(g,fx,21,3,6,pant);p(g,fx,27,4,3,boot);p(g,fx,29,4,1,bootD)}
+      p(g,cx-1+sw,t+1,3,4,jkD);p(g,cx-1+sw,t+5,3,2,glove);
+      p(g,cx-4,t,8,swimming?5:7,jk);p(g,cx-4,t,2,swimming?5:7,jkD);p(g,cx+2,t+1,2,3,shirt);p(g,cx-3,t,3,2,jkH);
+      if(!swimming)p(g,cx-4,t+6,8,2,belt);
+      p(g,cx-1-sw,t+1,3,4,jk);p(g,cx-1-sw,t+1,1,4,jkD);p(g,cx-1-sw,t+5,3,2,glove);
+      disc(g,cx-1,h-1,6,hair,6);p(g,cx-6,h+3,3,3,hair);disc(g,cx+2,h+2,4,skin,4);
+      p(g,cx-1,h-2,7,2,hair);p(g,cx+4,h-1,3,1,hair);p(g,cx-1,h+2,2,2,skinD);
+      spikes();p(g,cx-6,h-4,11,2,strap);ring(cx,h-6);
+      p(g,cx+4,h+1,1,2,'#1a1008');p(g,cx+4,h+1,1,1,'#fff');p(g,cx+3,h+3,1,1,'#ef9c7c');
+      if(fem)p(g,cx-6,h+3,2,5,hair);
+    }
     outlinePx(c,'#1a0e08');
     if(dir==='left'){const[fc,fg]=cv(24,32);fg.translate(24,0);fg.scale(-1,1);fg.drawImage(c,0,0);return fc}
     return c;
@@ -416,25 +549,73 @@ function heroSprite(dir,step,fem,swimming=false){
 
 function nestSprite(hasEggs=true){
   return getCache(spriteCache,`br_nest_${hasEggs?1:0}`,()=>{
-    const[c,g]=cv(16,10);disc(g,8,6,6,'#5c3a1e',3);p(g,3,4,10,3,'#7d512b');p(g,4,3,8,2,'#a87442');
+    const[c,g]=cv(16,10);disc(g,8,6,6,'#5c3a1e',3);p(g,3,4,10,3,'#7d512b');p(g,4,3,8,2,'#a87442');p(g,2,5,2,2,'#452a14');p(g,12,5,2,2,'#452a14');
     if(hasEggs){p(g,6,2,2,2,'#f7f3e8');p(g,9,2,2,2,'#e8e2d3')}
     outlinePx(c,'#1a0f07');return c;
   });
 }
 
-/* ==================== DESENHO DAS ENTIDADES ==================== */
+function logSprite(w,h,vert,seed,dry){
+  return getCache(spriteCache,`br_lg_${w}_${h}_${vert?1:0}_${seed}_${dry?1:0}`,()=>{
+    const L=vert?h:w,T=vert?w:h,R=rng(seed*7+L),[c,g]=cv(L+8,T+12);
+    const ox=4,oy=6+(T>>1),rad=Math.max(5,T>>1);
+    disc(g,ox,oy,rad-1,dry?'#d9c39e':'#cfa268',rad);disc(g,ox,oy,Math.max(2,rad-3),dry?'#9c8058':'#8e5e2e',Math.max(2,rad-2));
+    p(g,ox,oy-rad,L,rad*2,dry?'#69553c':'#4a2c16');p(g,ox,oy-rad,L,3,dry?'#9c8363':'#84552f');p(g,ox,oy+rad-2,L,2,'#241409');
+    for(let k=0;k<L*1.1;k++)p(g,ox+2+(R()*(L-4)|0),oy-rad+2+(R()*(rad*2-4)|0),3+R()*7|0,1,'#261509');
+    if(!dry)for(let x=ox+5;x<ox+L-6;x+=7)if(R()<.65){disc(g,x,oy-rad+1,4+R()*3|0,'#174d23',2);p(g,x-2,oy-rad,5,1,'#76cc54')}
+    disc(g,ox+L,oy,rad-1,'#261509',rad);outlinePx(c,'#12100c');
+    if(!vert)return c;
+    const[r,rg]=cv(T+12,L+8);rg.translate(T+12,0);rg.rotate(Math.PI/2);rg.drawImage(c,0,0);return r;
+  });
+}
+
+const standTrunk=t=>getCache(spriteCache,`stk_${t.seed}_${t.giant?1:0}_${t.dry?1:0}`,()=>{
+  const r=rng(t.seed),tw=t.giant?16:10,h=t.giant?34:26,[c,g]=cv(tw+10,h+2),x0=5;
+  const cMid=t.dry?'#78644a':'#5a371c',cHi=t.dry?'#a69072':'#8a5a2e';
+  p(g,x0,0,tw,h-4,cMid);p(g,x0,0,3,h-4,cHi);p(g,x0+tw-3,0,3,h-4,'#3a2110');
+  for(let y=2;y<h-6;y+=3)if(r()<.8)p(g,x0+1+(r()*(tw-4)|0),y,2,1,'#2c180a');
+  p(g,x0-3,h-6,tw+6,4,cMid);p(g,x0-4,h-3,5,3,'#3a2110');p(g,x0+tw-1,h-3,5,3,'#3a2110');p(g,x0-3,h-6,3,2,cHi);
+  if(!t.dry)for(let k=0;k<2;k++)if(r()<.7)disc(g,x0+2+(r()*(tw-4)|0),h-9-(r()*8|0),2,'#2f8f46',1);
+  outlinePx(c,'#140c06');return c;
+});
+
+const pebbleSprite=(i,dry)=>getCache(spriteCache,`br_peb_${i}_${dry?1:0}`,()=>{
+  const r=rng(i*41+9),variant=i%4,rx=variant===0?5:variant===1?7:variant===2?4:6,ry=variant===0?4:variant===1?4:variant===2?3:5;
+  const[c,g]=cv(rx*2+8,ry*2+10),cx=c.width>>1,cy=(c.height>>1)+2;
+  const baseCol=dry?'#8f7b62':'#5c665f',hiCol=dry?'#c4b095':'#9aa69d',dkCol=dry?'#544636':'#38403a';
+  disc(g,cx,cy,rx,dkCol,ry);disc(g,cx,cy-1,rx,baseCol,ry);disc(g,cx-1,cy-2,Math.max(2,rx-2),hiCol,Math.max(1,ry-2));p(g,cx-1,cy-1,2,1,dkCol);
+  if(!dry&&variant!==2){disc(g,cx-1,cy-ry,Math.max(2,rx-2),'#1b5c29',2);p(g,cx-2,cy-ry-1,Math.max(3,rx-1),1,'#58b847')}
+  outlinePx(c,'#141f16');return c;
+});
+
+const tuftSprite=(v,colHex)=>getCache(spriteCache,`br_tuft_${v}_${colHex}`,()=>{
+  const[c,g]=cv(13,11),md=colHex,hi=shade(colHex,.28),dk=shade(colHex,-.42);
+  [[[2,3,6],[5,0,9],[8,2,7]],[[1,4,5],[4,1,8],[7,0,9],[10,3,6]],[[3,2,7],[6,0,9],[9,4,5]]][v].forEach(([x,t,h])=>{p(g,x,t,3,h,dk);p(g,x+1,t+1,1,h-1,md);p(g,x+1,t,1,2,hi)});
+  outlinePx(c,'#14290f');return c;
+});
+
+/* ==================== DESENHO DAS ENTIDADES & IA ==================== */
 function drawBotoInWater(a,x,y){
   const sp=Math.hypot(a.vx,a.vy),vert=Math.abs(a.vy)>Math.abs(a.vx)*1.3,cyc=(a.phase/34)%1,jump=cyc<.15&&sp>3,deep=!jump&&cyc>=.15&&cyc<.52;
   const subY=jump?(8-Math.sin((cyc/.15)*Math.PI)*20):(deep?11:8+Math.sin(a.phase*.7)*1.2),dir=a.fx<0?-1:1;
+  if(deep){
+    const wave=Math.sin(state.time*6+a.phase)*1.5;
+    ctx.save();ctx.globalAlpha=.42;disc(ctx,x,y+3,11,'#783556',4);disc(ctx,x+(dir*2),y+2,7,'#eb7fa8',3);ctx.restore();
+    ctx.beginPath();ctx.rect(x-16,y-10,32,11);ctx.save();ctx.clip();p(ctx,x-2,y-4,4,4,'#783556');p(ctx,x-1,y-4,2,3,'#eb7fa8');p(ctx,x-1,y-4,1,2,'#ffc2d9');ctx.restore();
+    ctx.strokeStyle='rgba(216,251,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+1,11+wave*.5,3.2,0,0,Math.PI*2);ctx.stroke();
+    p(ctx,x-13,y,26,2,'rgba(42,143,160,.72)');p(ctx,x-9,y+1,18,1,'rgba(170,242,255,.55)');return;
+  }
   ctx.save();if(!jump){ctx.beginPath();ctx.rect(x-24,y-26,48,27);ctx.clip()}
   if(BOTO.ok){
     const row=jump?4:vert?(a.vy>0?2:3):sp>14?1:sp>2?0:5,f=jump?Math.floor((cyc/.15)*8)%8:Math.floor(a.phase*1.5)%8;
-    ctx.translate(x,(y+subY)|0);ctx.scale((row===2||row===3)?1:dir,1);ctx.drawImage(BOTO.img,f*56,row*56,56,56,-20,-30,40,40);
+    ctx.translate(x,(y+subY)|0);ctx.scale((row===2||row===3)?1:dir,1);ctx.globalAlpha=jump?.96:.84;ctx.drawImage(BOTO.img,f*56,row*56,56,56,-20,-30,40,40);
   }else{
-    const spr=animalSprite('boto',Math.floor(a.phase*.9)%2+1);ctx.translate(x,(y+subY)|0);ctx.scale(dir,1);ctx.drawImage(spr,-20,-29);
+    const spr=animalSprite('boto',Math.floor(a.phase*.9)%2+1);ctx.translate(x,(y+subY)|0);ctx.scale(dir,1);ctx.globalAlpha=jump?.95:.82;ctx.drawImage(spr,-20,-29);
   }
   ctx.restore();
-  ctx.strokeStyle='rgba(210,248,255,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+1,12,3.5,0,0,Math.PI*2);ctx.stroke();
+  const wave=Math.sin(state.time*5+a.phase)*1.5;
+  ctx.strokeStyle=jump?'rgba(232,253,255,.82)':'rgba(210,248,255,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+1,(jump?10:13)+wave*.4,jump?3:4,0,0,Math.PI*2);ctx.stroke();
+  if(!jump){p(ctx,x-14,y-1,28,3,'rgba(42,143,160,.68)');p(ctx,x-10,y+1,20,1,'rgba(170,242,255,.6)')}
 }
 
 function drawAmbient(a){
@@ -442,7 +623,11 @@ function drawAmbient(a){
   if(a.deadTimer>0){ctx.save();ctx.globalAlpha=Math.min(1,a.deadTimer/2.5);shadow(x,y+2,16);ctx.translate(x,y+1);ctx.scale(a.fx<0?-1:1,-.78);ctx.drawImage(animalSprite(a.kind,0),-20,-26);ctx.restore();return}
   if(a.kind==='onca'){
     const jf=getJaguarAnimFrame(a,Math.hypot(a.vx,a.vy));
-    if(jf?.frame){shadow(x,y+2,16);ctx.save();ctx.translate(x,y);ctx.scale(((jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1)*JAGUAR_FACES,1);ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();return}
+    if(jf?.frame){
+      const dip=(a.state==='drink'||a.state==='eat')?Math.abs(Math.sin(a.phase*1.5))*3:0;
+      shadow(x,y+2,16);ctx.save();ctx.translate(x,(y+dip)|0);ctx.scale(((jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1)*JAGUAR_FACES,1);ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();
+      if(a.state==='hunt')p(ctx,x-2,y-26,4,3,'#ffd166');return;
+    }
   }
   if(a.kind==='preguica_comum'){
     const inTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(a.state),sf=getSlothFrame(a,Math.hypot(a.vx,a.vy));
@@ -450,7 +635,7 @@ function drawAmbient(a){
     ctx.save();if(a.state==='hiding')ctx.globalAlpha=.52;
     ctx.translate(x,(y-(inTree?(a.treeLift||18):0))|0);ctx.scale(a.fx<0?-1:1,1);
     if(sf?.frame)ctx.drawImage(sf.frame,(-sf.frame.width/2)|0,(-sf.frame.height+2)|0);
-    else{ctx.scale(.45,.45);ctx.drawImage(animalSprite('preguica_comum',0),-20,-29)}
+    else{ctx.scale(.45,.45);ctx.drawImage(animalSprite('preguica_comum',Math.hypot(a.vx,a.vy)>1?1:0),-20,-29)}
     ctx.restore();return;
   }
   if(a.kind==='jacare_comum'){
@@ -458,104 +643,175 @@ function drawAmbient(a){
     if(jf?.frame){
       if(!jf.inWater)shadow(x,y+1,18);
       ctx.save();if(jf.inWater){ctx.beginPath();ctx.rect(x-26,y-24,52,26);ctx.clip()}
-      ctx.translate(x,(y+(jf.inWater?2:0))|0);ctx.scale(jf.noMirror?1:(a.fx<0?-1:1),1);ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();return;
+      ctx.translate(x,(y+(jf.inWater?2:0))|0);ctx.scale(jf.noMirror?1:(a.fx<0?-1:1),1);ctx.globalAlpha=jf.inWater?.9:1;ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();
+      if(jf.inWater)p(ctx,x-12,y+1,24,1,'rgba(220,250,255,.45)');return;
     }
   }
   if(a.kind==='boto'){drawBotoInWater(a,x,y);return}
-  const s=AN[a.kind]||AN.cutia,mv=Math.hypot(a.vx,a.vy)>4,wet=s.t==='fish'||s.water,perched=a.state==='perched';
-  const f=perched?0:(s.canFly&&a.alt>6?3:(mv?(Math.floor(a.phase*.9)%2+1):0));
-  const lift=perched?(a.perchLift||24):(s.t==='fly'?18+Math.sin(a.phase*.7)*4:(s.t==='fish'?-12:a.alt));
-  if(!perched&&!wet)shadow(x,y+1,Math.max(10,(s.bw||8)*2+6));
+  const s=AN[a.kind]||AN.cutia,mv=Math.hypot(a.vx,a.vy)>4,wet=s.t==='fish'||s.water,alt=s.canFly?a.alt:0,flying=s.canFly&&alt>6,perched=a.state==='perched';
+  const f=perched?0:(flying?3:(mv?(Math.floor(a.phase*.9)%2+1):0));
+  const actionDip=(a.state==='drink'||a.state==='eat')?Math.abs(Math.sin(a.phase*1.6))*3:0;
+  const breath=!mv&&!flying&&!perched&&s.t!=='fish'&&s.t!=='fly'&&!actionDip&&Math.sin(a.phase*.5)>.7?1:0;
+  const bob=mv&&!flying&&s.t!=='fish'&&s.t!=='fly'&&Math.sin(a.phase*2)>.6?1:0;
+  const lift=perched?(a.perchLift||24):(s.t==='fly'?18+Math.sin(a.phase*.7)*4:(s.t==='fish'?-12:alt+(flying?Math.sin(a.phase*2.6)*2:0)));
+  if(!perched&&(s.t==='fly'||flying))shadow(x,y+2,10);else if(!perched&&!wet)shadow(x,y+1,Math.max(10,(s.bw||8)*2+6));
   ctx.save();if(a.state==='hiding')ctx.globalAlpha=.48;
-  ctx.translate(x,(y-lift)|0);ctx.scale(a.fx<0?-1:1,1);ctx.drawImage(animalSprite(a.kind,f),-20,-29);ctx.restore();
+  ctx.translate(x,(y-lift-bob+breath+actionDip)|0);ctx.scale(a.fx<0?-1:1,1);
+  if(wet)ctx.globalAlpha=.9;
+  ctx.drawImage(animalSprite(a.kind,f),-20,-29);ctx.restore();
+  if(wet)p(ctx,x-9,y+1,18,1,'rgba(220,250,255,.35)');
 }
 
-/* ==================== IA & MUNDO ==================== */
-const getCanopyY=t=>t.y-(['palmeira','buriti','palmito'].includes(t.canopyType)?22:flora.dimensions(t.canopyType).h*.4*t.scale+10);
-const findTree=(x,y,maxD=380,ex=null)=>{let b=null,bd=maxD;for(const t of state.trees){if(t===ex||t.canopyType==='arvoreSeca'||t.canopyType==='mandacaruGrande')continue;const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;b=t}}return b};
-const findHide=(x,y,tx,ty)=>{let b=null,sc=Infinity;for(const h of state.hidingSpots){const d=Math.hypot(h.x-x,h.y-y);if(d>260||d<8||Math.hypot(h.x-tx,h.y-ty)<75)continue;const s=d-Math.hypot(h.x-tx,h.y-ty)*.55;if(s<sc){sc=s;b=h}}return b};
+const findNearestHidingSpot=(x,y,tx,ty)=>{let b=null,sc=Infinity;for(const h of state.hidingSpots){const d=Math.hypot(h.x-x,h.y-y);if(d>260||d<8||Math.hypot(h.x-tx,h.y-ty)<75)continue;const s=d-Math.hypot(h.x-tx,h.y-ty)*.55;if(s<sc){sc=s;b=h}}return b};
+const findNearbyTree=(x,y,maxD=360,ex=null)=>{let b=null,bd=maxD;for(const t of state.trees){if(t===ex||t.canopyType==='arvoreSeca'||t.canopyType==='mandacaruGrande')continue;const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;b=t}}return b};
+const pickJaguarRestSpot=(x,y)=>{
+  for(let k=0;k<18;k++){const ang=Math.random()*Math.PI*2,dist=95+Math.random()*135,tx=Math.max(95,Math.min(state.worldW-95,x+Math.cos(ang)*dist)),ty=Math.max(95,Math.min(waterTop(tx)-38,y+Math.sin(ang)*dist));if(!solid(tx,ty))return{x:tx,y:ty}}
+  return{x:Math.max(120,Math.min(state.worldW-120,x+110)),y:Math.max(120,Math.min(waterTop(x)-45,y+60))};
+};
 
 function updateAmbient(a,dt){
   const st=state,s=AN[a.kind]||AN.cutia,wet=s.t==='fish'||!!s.water,bank=!!BANK[a.kind];
-  a.phase+=dt*(a.kind==='preguica_comum'?2:5);a.t=(a.t||0)-dt;
+  a.phase+=dt*(a.kind==='preguica_comum'?2.0:5);a.t=(a.t||0)-dt;
   if(a.huntCooldown>0)a.huntCooldown=Math.max(0,a.huntCooldown-dt);
   if(a.deadTimer>0){if((a.deadTimer-=dt)<=0){a.deadTimer=0;a.hiddenTimer=4+Math.random()*4}return}
-  if(a.hiddenTimer>0){if((a.hiddenTimer-=dt)<=0){a.x=140+Math.random()*(st.worldW-280);a.y=110+Math.random()*(waterTop(a.x)-190);a.state='roam';a.t=1.2;a.treeLift=0}return}
+  if(a.hiddenTimer>0){if((a.hiddenTimer-=dt)<=0){a.x=140+Math.random()*(st.worldW-280);a.y=110+Math.random()*(waterTop(a.x)-190);a.state='roam';a.t=1.2;a.hideSpot=null;a.treeLift=0}return}
 
   if(a.kind==='preguica_comum'){
     if(a.state==='seek_tree'){
-      const tr=a.targetTree||findTree(a.x,a.y,420);
-      if(!tr){a.state='roam';a.t=1}
-      else{a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.hypot(dx,dy);if(dd<11){a.x=tr.x;a.y=tr.y+4;a.vx=a.vy=0;a.state='tree_climb';a.t=3;a.treeLift=a.treeLift||0;a.maxLift=Math.max(16,Math.min(34,tr.y-getCanopyY(tr)-6))}else{a.vx=dx/dd*11;a.vy=dy/dd*9.5}}
-    }else if(a.state==='tree_climb'){
-      a.vx=a.vy=0;a.treeLift=Math.min(a.maxLift||22,(a.treeLift||0)+dt*7.5);
-      if((a.treeLift||0)>=(a.maxLift||22)||a.t<=0){a.state='tree_hang';a.t=6.5+Math.random()*5}return;
-    }else if(a.state==='tree_hang'){
-      const tr=a.targetTree;a.vx=Math.sin(a.phase*.26)*2.4;a.vy=0;
-      if(tr){a.x+=(tr.x+Math.sin(a.phase*.2)*(12*tr.scale)-a.x)*Math.min(1,dt*1.5);a.y=tr.y+4}
-      if(a.t<=0){const nx=tr?findTree(tr.x,tr.y,95,tr):null;if(nx&&Math.random()<.65){a.targetTree=nx;a.state='tree_move';a.t=4.5}else{a.state='tree_descend';a.t=2.8}}return;
-    }else if(a.state==='tree_move'){
-      const tr=a.targetTree;if(!tr){a.state='tree_descend';a.t=2.5;return}
-      const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.hypot(dx,dy);
-      if(dd<8||a.t<=0){a.x=tr.x;a.y=tr.y+4;a.vx=a.vy=0;a.maxLift=Math.max(16,Math.min(34,tr.y-getCanopyY(tr)-6));a.state='tree_hang';a.t=6+Math.random()*4.5}
-      else{a.vx=dx/dd*12;a.vy=dy/dd*10;a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.abs(a.vx)>.2)a.fx=a.vx}return;
-    }else if(a.state==='tree_descend'){
-      a.vx=a.vy=0;a.treeLift=Math.max(0,(a.treeLift||0)-dt*8);
-      if((a.treeLift||0)<=0||a.t<=0){a.treeLift=0;a.targetTree=null;a.state='roam';a.t=1.2}return;
-    }
+      const tr=a.targetTree||findNearbyTree(a.x,a.y,400);
+      if(!tr){a.state='roam';a.t=1.2}
+      else{a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.hypot(dx,dy);if(dd<11){a.x=tr.x;a.y=tr.y+4;a.vx=a.vy=0;a.state='tree_climb';a.t=3.0;a.treeLift=a.treeLift||0;a.maxLift=Math.max(16,Math.min(34,tr.y-getCanopyScreenY(tr)-6))}else{a.vx=dx/dd*11;a.vy=dy/dd*9.5}}
+    }else if(a.state==='tree_climb'){a.vx=a.vy=0;a.treeLift=Math.min(a.maxLift||22,(a.treeLift||0)+dt*7.5);if((a.treeLift||0)>=(a.maxLift||22)||a.t<=0){a.state='tree_hang';a.t=6.5+Math.random()*5}return}
+    else if(a.state==='tree_hang'){const tr=a.targetTree;a.vx=Math.sin(a.phase*.26)*2.4;a.vy=0;if(tr){a.x+=(tr.x+Math.sin(a.phase*.2)*(12*tr.scale)-a.x)*Math.min(1,dt*1.5);a.y=tr.y+4}if(a.t<=0){const nx=tr?findNearbyTree(tr.x,tr.y,95,tr):null;if(nx&&Math.random()<.65){a.targetTree=nx;a.state='tree_move';a.t=4.5}else{a.state='tree_descend';a.t=2.8}}return}
+    else if(a.state==='tree_move'){const tr=a.targetTree;if(!tr){a.state='tree_descend';a.t=2.5;return}const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.hypot(dx,dy);if(dd<8||a.t<=0){a.x=tr.x;a.y=tr.y+4;a.vx=a.vy=0;a.maxLift=Math.max(16,Math.min(34,tr.y-getCanopyScreenY(tr)-6));a.state='tree_hang';a.t=6+Math.random()*4.5}else{a.vx=dx/dd*12;a.vy=dy/dd*10;a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.abs(a.vx)>.2)a.fx=a.vx}return}
+    else if(a.state==='tree_descend'){a.vx=a.vy=0;a.treeLift=Math.max(0,(a.treeLift||0)-dt*8);if((a.treeLift||0)<=0||a.t<=0){a.treeLift=0;a.targetTree=null;a.state='roam';a.t=1.2+Math.random()*1.5}return}
   }
-  if(TREE_BIRDS[a.kind]&&a.state==='perched'){a.vx=a.vy=0;if(a.t<=0){a.state='roam';a.t=1.8;a.targetAlt=22}return}
+  if(TREE_BIRDS[a.kind]&&a.state==='perched'){a.vx=a.vy=0;if(a.t<=0){a.state='roam';a.t=1.6+Math.random()*2;a.targetAlt=22}return}
 
-  const inTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(a.state);
-  const threat=!wet&&a.kind!=='onca'&&!inTree?st.ambientAnimals.find(o=>o.kind==='onca'&&o.deadTimer<=0&&o.state!=='resting'&&Math.hypot(o.x-a.x,o.y-a.y)<155):null;
-  if(threat){
-    if(s.canFly){const ang=Math.atan2(a.y-threat.y,a.x-threat.x);a.vx=Math.cos(ang)*78;a.vy=Math.sin(ang)*62;a.targetAlt=28;a.state='flee';a.t=.75}
-    else if(a.kind==='preguica_comum'){const tr=findTree(a.x,a.y,260);if(tr){a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*12;a.vy=dy/dd*10;a.state='seek_tree';a.t=.5}}
+  if(a.kind==='jacare_comum'){
+    if(a.t<=0){
+      const roll=Math.random();
+      if(roll<.32){a.vx=a.vy=0;a.state='resting';a.t=2.5+Math.random()*3}
+      else{const tx=Math.max(90,Math.min(st.worldW-90,a.x+(Math.random()-.5)*230)),ty=roll<.66?(waterTop(tx)-10-Math.random()*18):(waterTop(tx)+25+Math.random()*85),dx=tx-a.x,dy=ty-a.y,dd=Math.max(1,Math.hypot(dx,dy)),sp=roll<.66?16:20;a.vx=dx/dd*sp;a.vy=dy/dd*(sp*.85);a.state='roam';a.t=Math.min(3.8,dd/sp)}
+    }
+    const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;
+    if(ny<waterTop(nx)-34)a.vy=Math.abs(a.vy)+4;else if(ny>st.worldH-26)a.vy=-Math.abs(a.vy)-4;
+    if(nx<60)a.vx=Math.abs(a.vx)+4;else if(nx>st.worldW-60)a.vx=-Math.abs(a.vx)-4;
+    if(!solid(nx,ny)){a.x=nx;a.y=ny}
+    if(Math.abs(a.vx)>.3)a.fx=a.vx;
+    if(isWater(a.x,a.y)&&Math.hypot(a.vx,a.vy)>3&&st.effects.length<140){a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=.28;st.effects.push({x:a.x+(Math.random()-.5)*8,y:a.y+2,r:3,maxR:15,color:'#d8fbff',life:.6,maxLife:.6})}}
+    return;
+  }
+
+  const inTreeNow=['tree_climb','tree_hang','tree_move','tree_descend'].includes(a.state);
+  const threatOnca=!wet&&a.kind!=='onca'&&!inTreeNow?st.ambientAnimals.find(o=>o.kind==='onca'&&o.deadTimer<=0&&o.state!=='resting'&&Math.hypot(o.x-a.x,o.y-a.y)<155):null;
+
+  if(threatOnca){
+    if(s.canFly){const ang=Math.atan2(a.y-threatOnca.y,a.x-threatOnca.x);a.vx=Math.cos(ang)*78;a.vy=Math.sin(ang)*62;a.targetAlt=28;a.state='flee';a.t=.75}
+    else if(a.kind==='preguica_comum'){const tr=findNearbyTree(a.x,a.y,260);if(tr){a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*12;a.vy=dy/dd*10;a.state='seek_tree';a.t=.5}}
     else{
-      if(!a.hideSpot||Math.hypot(a.hideSpot.x-threat.x,a.hideSpot.y-threat.y)<70)a.hideSpot=findHide(a.x,a.y,threat.x,threat.y);
-      if(a.hideSpot){const dx=a.hideSpot.x-a.x,dy=a.hideSpot.y-a.y,dd=Math.hypot(dx,dy);if(dd<12){a.vx=a.vy=0;a.state='hiding';a.t=2.8}else{a.vx=dx/dd*62;a.vy=dy/dd*52;a.state='flee';a.t=.25}}
-      else{const ang=Math.atan2(a.y-threat.y,a.x-threat.x);a.vx=Math.cos(ang)*55;a.vy=Math.sin(ang)*44;a.state='flee';a.t=.3}
+      if(!a.hideSpot||Math.hypot(a.hideSpot.x-threatOnca.x,a.hideSpot.y-threatOnca.y)<70)a.hideSpot=findNearestHidingSpot(a.x,a.y,threatOnca.x,threatOnca.y);
+      if(a.hideSpot){const dx=a.hideSpot.x-a.x,dy=a.hideSpot.y-a.y,dd=Math.hypot(dx,dy);if(dd<12){a.vx=a.vy=0;a.state='hiding';a.t=2.8;if(Math.random()<.08)st.effects.push({x:a.x,y:a.y-4,r:2,maxR:9,color:'#7fd35a',life:.3,maxLife:.3})}else{const runSp=a.kind==='cutia'||a.kind==='prea'?72:a.kind==='capivara'?64:44;a.vx=dx/dd*runSp;a.vy=dy/dd*(runSp*.85);a.state='flee';a.t=.25}}
+      else{const ang=Math.atan2(a.y-threatOnca.y,a.x-threatOnca.x)+(Math.sin(a.phase*.9)*.35),runSp=a.kind==='cutia'||a.kind==='prea'?70:a.kind==='capivara'?62:42;a.vx=Math.cos(ang)*runSp;a.vy=Math.sin(ang)*runSp*.8;a.state='flee';a.t=.3}
     }
   }else if(a.kind==='onca'){
-    if(a.state==='eat'){a.vx=a.vy=0;if(a.t<=0){a.state='resting';a.t=5;a.huntCooldown=5.5}}
-    else if(a.state==='resting'){a.vx=a.vy=0;if(a.t<=0){a.state='roam';a.t=1.2;a.huntCooldown=0}}
+    if(a.state==='eat'){a.vx=a.vy=0;if(a.t<=0){a.restSpot=pickJaguarRestSpot(a.x,a.y);a.state='seek_rest';a.t=6.5;a.stuckTimer=0}}
+    else if(a.state==='seek_rest'){
+      const rs=a.restSpot||pickJaguarRestSpot(a.x,a.y);a.restSpot=rs;
+      const dx=rs.x-a.x,dy=rs.y-a.y,dd=Math.hypot(dx,dy);
+      if(dd<14||a.t<=0){a.vx=a.vy=0;a.state='resting';a.t=4.8+Math.random()*2.2;a.huntCooldown=5.5}
+      else{a.vx=dx/dd*34;a.vy=dy/dd*30;if(Math.hypot(a.x-(a.lastX??a.x),a.y-(a.lastY??a.y))<4*dt){if((a.stuckTimer=(a.stuckTimer||0)+dt)>1.1){a.restSpot=pickJaguarRestSpot(a.x,a.y);a.stuckTimer=0}}else a.stuckTimer=0}
+    }else if(a.state==='resting'){a.vx=a.vy=0;if(a.t<=0){a.state='roam';a.t=1.2;a.huntCooldown=0}}
     else{
-      let prey=null,best=280;
-      if((a.huntCooldown||0)<=0)for(const o of st.ambientAnimals){const oTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(o.state);if(o===a||!PREY[o.kind]||o.hiddenTimer>0||o.deadTimer>0||o.state==='hiding'||oTree)continue;const d=Math.hypot(o.x-a.x,o.y-a.y);if(d<best){best=d;prey=o}}
-      if(prey){const dx=prey.x-a.x,dy=prey.y-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.state='hunt';a.vx=dx/dd*(dd<65?84:58);a.vy=dy/dd*(dd<65?70:50);a.t=.2;if(dd<15){prey.deadTimer=11;prey.vx=prey.vy=0;prey.state='dead';a.state='eat';a.vx=a.vy=0;a.t=3}}
-      else if(a.t<=0){const ang=Math.random()*6.28,sp=24;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*.75;a.state='roam';a.t=1.8+Math.random()*2}
+      let prey=null,bestScore=280;
+      if((a.huntCooldown||0)<=0)for(const o of st.ambientAnimals){const oInTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(o.state);if(o===a||!PREY[o.kind]||o.hiddenTimer>0||o.deadTimer>0||o.state==='hiding'||oInTree)continue;const d=Math.hypot(o.x-a.x,o.y-a.y);if(d>275)continue;const sc=d*(o.kind==='cutia'||o.kind==='prea'||o.kind==='calango'?.8:o.kind==='preguica_comum'||o.kind==='tatu'?.85:1.15);if(sc<bestScore){bestScore=sc;prey=o}}
+      if(prey){const dx=prey.x-a.x,dy=prey.y-a.y,dd=Math.max(1,Math.hypot(dx,dy)),sp=dd<65?84:58;a.state='hunt';a.vx=dx/dd*sp;a.vy=dy/dd*(sp*.85);a.t=.2;if(dd<15){prey.deadTimer=11;prey.vx=prey.vy=0;prey.state='dead';prey.hideSpot=null;a.state='eat';a.vx=a.vy=0;a.t=3.0;st.effects.push({x:prey.x,y:prey.y,r:3,maxR:20,color:'#ffd166',life:.5,maxLife:.5});if(Math.hypot(a.x-st.player.x,a.y-st.player.y)<290)logToast(`A onça-pintada abateu uma ${AN[prey.kind].label.toLowerCase()}!`);return}}
+      else if(a.t<=0){const ang=Math.random()*6.28,sp=22+Math.random()*12;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*.75;a.state='roam';a.t=1.6+Math.random()*2}
     }
   }else if(a.t<=0){
-    const isSloth=a.kind==='preguica_comum',roll=Math.random();
-    if(isSloth&&roll<.82){const tr=findTree(a.x,a.y,420);if(tr){a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*11;a.vy=dy/dd*9.5;a.t=Math.min(7,dd/11);a.state='seek_tree'}}
-    else if(TREE_BIRDS[a.kind]&&roll<.58&&st.trees.length){const tr=st.trees[(Math.random()*st.trees.length)|0],dx=tr.x-a.x,dy=(tr.y+2)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.targetTree=tr;a.perchLift=Math.max(20,Math.min(44,tr.y-getCanopyY(tr)-4));a.vx=dx/dd*44;a.vy=dy/dd*38;a.t=Math.min(3.2,dd/44);a.targetAlt=a.perchLift;a.state='seek_tree'}
-    else if(!wet&&DRINKERS[a.kind]&&roll<.22){const tx=Math.max(90,Math.min(st.worldW-90,a.x+(Math.random()-.5)*160)),ty=waterTop(tx)-3,dx=tx-a.x,dy=ty-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*22;a.vy=dy/dd*18;a.t=2;a.state='seek_water'}
-    else if(Math.random()<(isSloth?.35:.38)){a.vx=a.vy=0;a.t=1.8+Math.random()*2;a.state='idle';if(s.canFly)a.targetAlt=0}
-    else{const sp=s.canFly?38:a.kind==='boto'||a.kind==='jacare_comum'?20:isSloth?6:22,ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.3:.7);a.t=1.5+Math.random()*2;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
+    a.hideSpot=null;const isSloth=a.kind==='preguica_comum',isTreeBird=!!TREE_BIRDS[a.kind],roll=Math.random();
+    if(a.state==='drink'||a.state==='eat'||a.state==='hiding'){a.state='roam';a.t=1.2+Math.random()*1.2}
+    else if(isSloth&&roll<.82){const tr=findNearbyTree(a.x,a.y,420);if(tr){a.targetTree=tr;const dx=tr.x-a.x,dy=(tr.y+4)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.vx=dx/dd*11;a.vy=dy/dd*9.5;a.t=Math.min(7,dd/11);a.state='seek_tree'}else{a.vx=a.vy=0;a.t=1.8;a.state='idle'}}
+    else if(isTreeBird&&roll<.58&&st.trees.length){const tr=st.trees[(Math.random()*st.trees.length)|0],dx=tr.x-a.x,dy=(tr.y+2)-a.y,dd=Math.max(1,Math.hypot(dx,dy));a.targetTree=tr;a.perchLift=Math.max(20,Math.min(44,tr.y-getCanopyScreenY(tr)-4));a.vx=dx/dd*44;a.vy=dy/dd*38;a.t=Math.min(3.2,dd/44);a.targetAlt=a.perchLift;a.state='seek_tree'}
+    else if(!wet&&DRINKERS[a.kind]&&roll<.22){const tx=Math.max(90,Math.min(st.worldW-90,a.x+(Math.random()-.5)*160)),ty=waterTop(tx)-3,dx=tx-a.x,dy=ty-a.y,dd=Math.max(1,Math.hypot(dx,dy)),spd=isSloth?7:24;a.vx=dx/dd*spd;a.vy=dy/dd*(spd*.85);a.t=Math.min(isSloth?4:2.4,dd/spd);a.state='seek_water'}
+    else if(!wet&&EATERS[a.kind]&&roll<.45&&st.flowers.length){const fl=st.flowers[(Math.random()*st.flowers.length)|0],dx=fl.x-a.x,dy=fl.y-a.y,dd=Math.max(1,Math.hypot(dx,dy)),spd=isSloth?6.5:22;if(dd<240){a.vx=dx/dd*spd;a.vy=dy/dd*(spd*.82);a.t=Math.min(isSloth?4:2.4,dd/spd);a.state='seek_food'}else{a.vx=a.vy=0;a.t=2+Math.random()*2.5}}
+    else{
+      const mate=HERD[a.kind]&&st.ambientAnimals.find(o=>{const dd=Math.hypot(o.x-a.x,o.y-a.y);return o!==a&&o.kind===a.kind&&o.deadTimer<=0&&dd>46&&dd<250});
+      if(mate&&Math.random()<.58){const dx=mate.x-a.x,dy=mate.y-a.y,dd=Math.hypot(dx,dy);a.vx=dx/dd*18;a.vy=dy/dd*13;a.t=1.4+Math.random()*1.6;a.state='roam'}
+      else if(Math.random()<(isSloth?.35:.38)){a.vx=a.vy=0;a.t=(isSloth?2.0:1.3)+Math.random()*2.5;a.state='idle';if(s.canFly)a.targetAlt=0}
+      else{const sp=s.canFly?38:a.kind==='boto'?24:s.t==='fish'?18:isSloth?(5+Math.random()*4):(16+Math.random()*12),ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.28:.7);a.t=(isSloth?2.2:1.2)+Math.random()*2.5;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
+    }
   }
 
-  if(TREE_BIRDS[a.kind]&&a.state==='seek_tree'&&a.targetTree&&Math.hypot(a.targetTree.x-a.x,(a.targetTree.y+2)-a.y)<12){a.x=a.targetTree.x;a.y=a.targetTree.y+2;a.vx=a.vy=0;a.alt=a.perchLift||26;a.state='perched';a.t=4.5+Math.random()*3.5}
+  if(TREE_BIRDS[a.kind]&&a.state==='seek_tree'&&a.targetTree&&Math.hypot(a.targetTree.x-a.x,(a.targetTree.y+2)-a.y)<12){a.x=a.targetTree.x+(Math.random()-.5)*14*a.targetTree.scale;a.y=a.targetTree.y+2;a.vx=a.vy=0;a.alt=a.perchLift||26;a.state='perched';a.t=4.5+Math.random()*3.5}
+  if(a.state==='seek_water'&&Math.abs(a.y-(waterTop(a.x)-3))<8){a.vx=a.vy=0;a.state='drink';a.t=2.8}
+  if(a.state==='seek_food'&&a.t<.35){a.vx=a.vy=0;a.state='eat';a.t=2.6}
+
   if(s.canFly&&a.state!=='perched')a.alt+=(a.targetAlt-a.alt)*Math.min(1,dt*4.5);
-  const wt=waterTop(a.x),minY=a.kind==='boto'?wt+14:wet?wt-10:bank?wt-46:70,maxY=a.kind==='boto'?st.worldH-20:wet?st.worldH-25:bank?wt-6:st.worldH-245;
+  const wt=waterTop(a.x),minY=a.kind==='boto'?wt+14:wet?wt+18:bank?wt-46:70,maxY=a.kind==='boto'?st.worldH-20:wet?st.worldH-35:bank?wt-6:st.worldH-245;
   if(a.y<minY)a.vy=Math.abs(a.vy)+4;else if(a.y>maxY)a.vy=-Math.abs(a.vy)-4;
   if(a.x<60)a.vx=Math.abs(a.vx)+4;else if(a.x>st.worldW-60)a.vx=-Math.abs(a.vx)-4;
-  a.x+=a.vx*dt;a.y+=a.vy*dt;
+
+  a.lastX=a.x;a.lastY=a.y;
+  const nx=a.x+a.vx*dt,ny=a.y+a.vy*dt;
+  if(!wet&&!s.canFly&&s.t!=='fly'&&a.state!=='seek_tree'&&solid(nx,ny)){a.vx=-a.vx*.8+(Math.random()-.5)*18;a.vy=-a.vy*.8+(Math.random()-.5)*18;a.t=Math.min(a.t,.5)}
+  else{a.x=nx;a.y=ny}
   if(Math.abs(a.vx)>.3)a.fx=a.vx;
+
+  if((a.state==='drink'||a.state==='eat')&&st.effects.length<140){a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=.55;st.effects.push({x:a.x+(a.fx<0?-6:6),y:a.y+2,r:2,maxR:a.state==='drink'?11:8,color:a.state==='drink'?'#b8f4ff':'#9be15d',life:.45,maxLife:.45})}}
+  if(wet&&st.effects.length<140){
+    const sp=Math.hypot(a.vx,a.vy),ring=(r,m,l)=>st.effects.push({x:a.x+(Math.random()-.5)*8,y:a.y+2,r,maxR:m,color:'#d8fbff',life:l,maxLife:l});
+    if(sp>3){a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=a.kind==='lambari'?.5:.24;ring(3,a.kind==='lambari'?8:16,.65)}}
+    if(a.kind==='boto'){const cy=(a.phase/34)%1,j=cy<.15&&sp>3;if(j!==a.wasJ){a.wasJ=j;ring(4,24,.6);ring(2,32,.8);ring(2,15,.45)}}
+  }
 }
 
 const solid=(x,y)=>state.obs.some(o=>x>o.x-2&&x<o.x+o.w+2&&y>o.y&&y<o.y+o.h+4)||state.trees.some(t=>Math.hypot(x-t.x,(y-t.y)*1.5)<(t.giant?9:5));
 
+/* ==================== PINTURA DO SOLO & CONSTRUÇÃO DO BIOMA ==================== */
 function bakeBiomeWorld(){
   const bm=currentBiome(),W=state.worldW,H=state.worldH,R=rng(bm.seed*977),[c,g]=cv(W,H),id=g.createImageData(W,H),d=id.data;
-  const G=bm.ground.map(hexRGB),D=[hexRGB(bm.pathBorder),hexRGB(bm.path)],S=[hexRGB(bm.sand)],WA=hexRGB(bm.water),WH=hexRGB(bm.waterHi),WD=mulRGB(WA,-.24),WT=new Float32Array(W);
+  const G=bm.ground.map(hexRGB),D=[hexRGB(bm.pathBorder),hexRGB(bm.path),mulRGB(hexRGB(bm.path),.18)],S=[hexRGB(bm.sand),mulRGB(hexRGB(bm.sand),-.12)];
+  const WA=hexRGB(bm.water),WH=hexRGB(bm.waterHi),WD=mulRGB(WA,-.24),WT=new Float32Array(W);
   for(let x=0;x<W;x++)WT[x]=waterTop(x);
+  const westB=bm.exits.west?BIOMES[bm.exits.west.to]:null,eastB=bm.exits.east?BIOMES[bm.exits.east.to]:null,northB=bm.exits.north?BIOMES[bm.exits.north.to]:null,southB=bm.exits.south?BIOMES[bm.exits.south.to]:null;
+  const sandBand=bm.waterMode==='wetland_marsh'?22:30,CS=4,cw=Math.ceil(W/CS),ch=Math.ceil(H/CS),PM=new Uint8Array(cw*ch);
+  for(let cy=0;cy<ch;cy++)for(let cx=0;cx<cw;cx++){
+    const x=cx*CS+2,y=cy*CS+2;if(y>=WT[Math.min(W-1,x)]-sandBand)continue;
+    const n=vn(x+bm.seed*31,y,56),pd=(x>120&&x<W-120)?Math.abs(y-(430+Math.sin(x*.007+bm.seed)*95)):99;
+    const crossNS=(northB&&y<230||southB&&y>WT[Math.min(W-1,x)]-230)&&Math.abs(x-(W/2+Math.sin(y*.01)*80))<11;
+    if(n>.72||pd<10||crossNS)PM[cy*cw+cx]=1;
+  }
+  const P=(cx,cy)=>cx>=0&&cy>=0&&cx<cw&&cy<ch&&PM[cy*cw+cx]===1,dirtB=mulRGB(D[1],-.12),grassHi=mulRGB(G[2],.12);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const wt=WT[x],i=(y*W+x)*4,pd=Math.abs(y-(430+Math.sin(x*.007+bm.seed)*95));
-    const col=y>=wt?(y-wt<2?WH:WA):y>=wt-28?S[0]:(x>120&&x<W-120&&pd<10)?(pd>8?D[0]:D[1]):G[Math.min(3,Math.floor(vn(x,y,80)*4))];
+    const wt=WT[x],i=(y*W+x)*4;let col;
+    if(y>=wt){const w=Math.sin(x*.05+y*.18)+Math.cos(x*.11-y*.08);col=y-wt<2?WH:(w>1.55&&y%3===0&&x%2===0)?WH:w<-1.35?WD:WA}
+    else if(y>=wt-sandBand){col=hash(x>>2,y>>2)>.75?S[1]:S[0];if(wt-y<3)col=S[1]}
+    else{
+      const cx=x>>2,cy=y>>2,lx=x&3,ly=y&3;
+      if(P(cx,cy)){const edge=(!P(cx-1,cy)&&lx===0)||(!P(cx+1,cy)&&lx===3)||(!P(cx,cy-1)&&ly===0)||(!P(cx,cy+1)&&ly===3),m=hash(x,y);col=edge?D[0]:m>.992?D[2]:(hash(cx>>1,cy>>1)>.5?D[1]:dirtB)}
+      else{
+        const n=vn(cx,cy,10),m=hash(x,y);col=n<.4?G[1]:n<.8?G[2]:grassHi;
+        if(P(cx-1,cy)||P(cx+1,cy)||P(cx,cy-1)||P(cx,cy+1))col=G[1];
+        if(m>.996)col=G[3];
+        if(westB&&x<240)col=mixRGB(col,hexRGB(westB.ground[2]),(1-x/240)*.58);
+        if(eastB&&x>W-240)col=mixRGB(col,hexRGB(eastB.ground[2]),((x-(W-240))/240)*.58);
+        if(northB&&y<210)col=mixRGB(col,hexRGB(northB.ground[2]),(1-y/210)*.58);
+        if(southB&&y>wt-210)col=mixRGB(col,hexRGB(southB.ground[2]),Math.max(0,(y-(wt-210))/210)*.58);
+      }
+    }
     d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;
   }
   g.putImageData(id,0,0);
-  for(let i=0;i<240;i++){const x=R()*(W-12)|0,y=R()*(WT[x]-44)|0;p(g,x,y,3,2,bm.ground[3])}
+  for(let i=0;i<300;i++){
+    const x=2+R()*(W-14)|0,y=4+R()*(WT[x]-sandBand-24)|0;
+    let tuftCol=bm.ground[3];
+    if(westB&&x<210&&R()<.55)tuftCol=westB.ground[3];else if(eastB&&x>W-210&&R()<.55)tuftCol=eastB.ground[3];else if(northB&&y<190&&R()<.55)tuftCol=northB.ground[3];else if(southB&&y>WT[x]-190&&R()<.55)tuftCol=southB.ground[3];
+    g.drawImage(tuftSprite(i%3,tuftCol),x,y);
+  }
+  if(bm.id!=='caatinga')for(let i=0;i<220;i++){const x=R()*W|0,y=WT[x]-1-(R()*14|0),h=5+R()*6|0;p(g,x,y-h,1,h,bm.ground[0]);p(g,x+1,y-h+2,1,h-2,bm.ground[3])}
+  const top=x=>WT[x]-sandBand-16;
+  for(let i=0;i<420;i++){const x=R()*W|0,y=4+R()*top(x)|0;p(g,x,y,3,2,[bm.ground[0],bm.path,bm.ground[2],'#1b3b24'][i%4]);p(g,x+1,y-1,1,1,'#ffe9a3')}
   state.bake=c;
 }
 
@@ -564,70 +820,125 @@ function buildBiomeScene(biomeId,entryDir='center'){
   flora=new FloraBiomas({pixelScale:SCALE,seed:2026+bm.seed*97});
   const W=state.worldW,H=state.worldH,R=rng(bm.seed*733);
   let sx=W/2,sy=460;
-  if(entryDir==='west'){sx=110;sy=430}else if(entryDir==='east'){sx=W-110;sy=430}else if(entryDir==='north'){sx=W/2;sy=110}else if(entryDir==='south'){sx=W/2;sy=waterTop(W/2)-60}
-  Object.assign(state.player,{x:sx,y:sy,targetX:null,targetY:null,dx:0,dy:1,moving:false,inWater:false});
-  state.transitionCool=1.2;state.obs=[];state.hidingSpots=[];state.nests=[];
+  if(entryDir==='west'){sx=110;sy=430+Math.sin(110*.007+bm.seed)*95}
+  else if(entryDir==='east'){sx=W-110;sy=430+Math.sin((W-110)*.007+bm.seed)*95}
+  else if(entryDir==='north'){sx=W/2;sy=110}
+  else if(entryDir==='south'){sx=W/2;sy=waterTop(W/2)-60}
 
-  for(let n=0,t=0;n<12&&t<400;t++){
-    const w=86,h=16,x=80+(R()*(W-160-w)|0),y=90+(R()*(H-430-h)|0);
-    if(Math.hypot(x+w/2-sx,y+h/2-sy)<100)continue;
-    const[lc,lg]=cv(w+8,h+8);p(lg,4,4,w,h,'#5a371c');p(lg,4,4,w,3,'#8a5a2e');outlinePx(lc,'#12100c');
-    state.obs.push({x,y,w,h,spr:lc});state.hidingSpots.push({x:x+w/2,y:y+h+4});n++;
+  Object.assign(state.player,{x:sx,y:sy,targetX:null,targetY:null,dx:0,dy:1,moving:false,inWater:false});
+  state.effects=[];state.hidingSpots=[];state.nests=[];state.transitionCool=1.2;state.obs=[];
+  const clear=(x,y,r=0)=>Math.hypot(x-sx,y-sy)>95+r;
+  const hit=(x,y,w,h)=>state.obs.some(o=>x<o.x+o.w+14&&x+w+14>o.x&&y<o.y+o.h+14&&y+h+14>o.y);
+
+  const isDry=bm.id==='caatinga'||bm.id==='cerrado',logCount=bm.id==='pampa'?6:bm.id==='caatinga'?10:16;
+  for(let n=0,t=0;n<logCount&&t<650;t++){
+    const vert=R()<.35,w=vert?18:78+(R()*34|0),h=vert?78+(R()*34|0):16,x=80+(R()*(W-160-w)|0),y=90+(R()*(H-430-h)|0);
+    if(!clear(x+w/2,y+h/2,Math.max(w,h)/2)||hit(x,y,w,h))continue;
+    state.obs.push({x,y,w,h,spr:logSprite(w,h,vert,n%4,isDry)});
+    state.hidingSpots.push({x:x+w/2,y:y+h+4,type:'log'});n++;
   }
 
-  const arr=[];
-  for(let k=0;k<480&&arr.length<48;k++){
-    const x=70+R()*(W-140),y=75+R()*(H-320),giant=k%6===0;
-    if(Math.hypot(x-sx,y-sy)<100||Math.abs(y-(430+Math.sin(x*.007+bm.seed)*95))<26)continue;
-    arr.push({x,y,giant,canopyType:giant?bm.canopyTypes[0]:bm.canopyTypes[k%bm.canopyTypes.length],scale:giant?1.15:(.85+R()*.35),seed:1000+k*37+bm.seed*131});
+  const nearPath=(x,y,pad)=>Math.abs(y-(430+Math.sin(x*.007+bm.seed)*95))<pad,treeTarget=bm.id==='pampa'?18:bm.id==='caatinga'?30:bm.id==='cerrado'?40:58,arr=[];
+  for(let k=0;k<520&&arr.length<treeTarget;k++){
+    const riv=k%3===0,x=70+R()*(W-140),y=riv?(waterTop(x)-18-R()*120):(75+R()*(H-320)),n=vn(x+bm.seed*19,y,95);
+    if((n<.33&&!riv)||nearPath(x,y,26)||!clear(x,y,14)||hit(x-9,y-7,18,14))continue;
+    let poolTypes=bm.canopyTypes;
+    if(bm.exits.west&&x<240&&R()<.5)poolTypes=BIOMES[bm.exits.west.to].canopyTypes;
+    else if(bm.exits.east&&x>W-240&&R()<.5)poolTypes=BIOMES[bm.exits.east.to].canopyTypes;
+    else if(bm.exits.north&&y<210&&R()<.5)poolTypes=BIOMES[bm.exits.north.to].canopyTypes;
+    else if(bm.exits.south&&y>waterTop(x)-210&&R()<.5)poolTypes=BIOMES[bm.exits.south.to].canopyTypes;
+    const giant=n>.68&&!riv&&arr.filter(t=>t.giant).length<12;
+    arr.push({x,y,giant,canopyType:giant?poolTypes[0]:poolTypes[(k+((n*10)|0))%poolTypes.length],dry:isDry,scale:giant?1.15:(.85+R()*.35),seed:1000+k*37+(bm.seed*131)});
   }
   arr.sort((a,b)=>a.y-b.y);state.trees=arr;
-  arr.forEach((t,i)=>{state.hidingSpots.push({x:t.x,y:t.y+8});if(t.canopyType!=='arvoreSeca'&&i%2===0)state.nests.push({x:t.x+(i%4===0?-8:8),y:getCanopyY(t)+8,hasEggs:i%4===0})});
+  arr.forEach((t,idx)=>{
+    state.hidingSpots.push({x:t.x,y:t.y+8,type:'tree'});
+    if(t.canopyType!=='arvoreSeca'&&t.canopyType!=='mandacaruGrande'&&idx%2===0)state.nests.push({x:t.x+(idx%4===0?-1:1)*(8*t.scale),y:getCanopyScreenY(t)+8,hasEggs:idx%4===0,tree:t});
+  });
 
-  state.flowers=spawn(180,k=>{const x=80+R()*(W-160),y=80+R()*(H-310);return{x,y,kind:bm.groundFlora[k%bm.groundFlora.length],scale:.8+R()*.4,seed:5000+k*53}});
-  state.riverFlora=spawn(32,i=>{const x=90+R()*(W-180);return{x,y:waterTop(x)+14+R()*110,kind:bm.id==='pantanal'?'aguape':'vitóriaRegia',phase:R()*6.28,seed:9000+i*29}});
+  state.pebbles=spawn(bm.id==='caatinga'?75:48,i=>{const x=80+R()*(W-160);return{x,y:i%3===0?(waterTop(x)-6-R()*26):(95+R()*(H-405)),idx:i%4,dry:isDry}});
+
+  const fl=[],floraTarget=bm.id==='pampa'?260:220;
+  for(let k=0;k<650&&fl.length<floraTarget;k++){
+    const anc=k%2===0&&state.trees.length?state.trees[k%state.trees.length]:null,x=anc?Math.max(75,Math.min(W-75,anc.x+(R()-.5)*46)):80+R()*(W-160),y=anc?Math.max(75,Math.min(H-240,anc.y+6+(R()-.5)*30)):80+R()*(H-310);
+    const n=vn(x*.7,y*.7,70),rb=waterTop(x)-y>=0&&waterTop(x)-y<=130;
+    if((n<.32&&!rb)||nearPath(x,y,18))continue;
+    let gPool=bm.groundFlora;
+    if(bm.exits.west&&x<240&&R()<.5)gPool=BIOMES[bm.exits.west.to].groundFlora;
+    else if(bm.exits.east&&x>W-240&&R()<.5)gPool=BIOMES[bm.exits.east.to].groundFlora;
+    else if(bm.exits.north&&y<210&&R()<.5)gPool=BIOMES[bm.exits.north.to].groundFlora;
+    else if(bm.exits.south&&y>waterTop(x)-210&&R()<.5)gPool=BIOMES[bm.exits.south.to].groundFlora;
+    const kind=gPool[(k+((n*20)|0))%gPool.length];
+    fl.push({x,y,kind,scale:.75+R()*.45,seed:5000+k*53+(bm.seed*97)});
+    if(['arbusto','arbustoCerrado','arbustoSeco','arbustoPampa','samambaia','frutos','cipó','mandacaru','xiqueXique'].includes(kind))state.hidingSpots.push({x,y,type:kind});
+  }
+  state.flowers=fl;
+
+  const rfKind=bm.id==='pantanal'?'aguape':'vitóriaRegia',rfCount=bm.id==='caatinga'?6:bm.id==='pantanal'?52:34;
+  state.riverFlora=spawn(rfCount,i=>{const x=90+R()*(W-180);return{x,y:waterTop(x)+12+R()*120,kind:rfKind,phase:R()*6.28,seed:9000+i*29}});
+
   state.ambientAnimals=spawn(36,i=>{
     const kind=bm.fauna[i%bm.fauna.length],s=AN[kind]||AN.cutia,wet=s.t==='fish'||s.water;
     const x=120+R()*(W-240),y=wet?(H-160+R()*115):BANK[kind]?(waterTop(x)-8-R()*34):(110+R()*(H-355));
-    const tr=(TREE_BIRDS[kind]||kind==='preguica_comum')&&state.trees.length?state.trees[i%state.trees.length]:null;
-    const onTree=tr&&i%2===0;
-    return{kind,x:onTree?tr.x:x,y:onTree?tr.y+3:y,vx:onTree?0:(R()-.5)*22,vy:onTree?0:(R()-.5)*12,alt:onTree?24:(s.canFly?16:0),targetAlt:22,perchLift:26,treeLift:onTree&&kind==='preguica_comum'?22:0,maxLift:22,targetTree:onTree?tr:null,phase:R()*6.28,fx:1,state:onTree?(kind==='preguica_comum'?'tree_hang':'perched'):'roam',t:onTree?(4+R()*4):(.2+R()),hiddenTimer:0,deadTimer:0,hideSpot:null,huntCooldown:0};
+    const isTreeBird=!!TREE_BIRDS[kind]&&state.trees.length,isSloth=kind==='preguica_comum'&&state.trees.length;
+    const tr=(isTreeBird||isSloth)?state.trees[i%state.trees.length]:null,startPerched=isTreeBird&&tr&&i%2===0,startInTree=isSloth&&tr&&i%2===0;
+    return{kind,x:startPerched||startInTree?tr.x:x,y:startPerched?tr.y+2:startInTree?tr.y+4:y,vx:startPerched||startInTree?0:(R()-.5)*(kind==='preguica_comum'?4:28),vy:startPerched||startInTree?0:(R()-.5)*(kind==='preguica_comum'?2:12),alt:startPerched?26:(s.canFly?16:0),targetAlt:startPerched?26:(s.canFly?22:0),perchLift:26,treeLift:startInTree?22:0,maxLift:22,targetTree:startPerched||startInTree?tr:null,phase:R()*6.28,fx:1,state:startPerched?'perched':startInTree?'tree_hang':'roam',t:startPerched||startInTree?(4+R()*5):(.2+R()*1.2),hiddenTimer:0,deadTimer:0,hideSpot:null,restSpot:null,huntCooldown:0};
   });
-  bm.aquatic.forEach((kind,idx)=>{const x=340+idx*340;state.ambientAnimals.push({kind,x,y:waterTop(x)+45+(idx%3)*25,vx:idx%2?18:-18,vy:1,alt:0,targetAlt:0,phase:idx*1.3,fx:idx%2?1:-1,state:'roam',t:.5,hiddenTimer:0,deadTimer:0})});
-  state.motes=spawn(45,()=>({x:R()*W,y:R()*(H-180),vx:(R()-.5)*11,vy:4+R()*8,phase:R()*6.28}));
+  bm.aquatic.forEach((kind,idx)=>{const x=340+idx*340;state.ambientAnimals.push({kind,x,y:waterTop(x)+45+(idx%3)*25,vx:idx%2?18:-18,vy:1,alt:0,targetAlt:0,phase:idx*1.3,fx:idx%2?1:-1,state:'roam',t:.5,hiddenTimer:0,deadTimer:0,hideSpot:null})});
+
+  state.motes=spawn(56,()=>({x:R()*W,y:R()*(H-180),vx:(R()-.5)*11,vy:4+R()*8,phase:R()*6.28,leaf:bm.id!=='caatinga'&&R()<.55}));
   $('hudBiomeTitle').textContent=`BIOMA: ${bm.name.toUpperCase()}`;
   bakeBiomeWorld();logToast(`${bm.name}: ${bm.desc}`);
 }
 
 /* ==================== UI, CONTROLES & LOOP ==================== */
 function drawBrazilMapModal(){
-  const mc=$('brazilMapCanvas'),mg=mc.getContext('2d');mg.fillStyle='#f3ebd3';mg.fillRect(0,0,260,260);
+  const mc=$('brazilMapCanvas'),mg=mc.getContext('2d');mg.imageSmoothingEnabled=false;mg.fillStyle='#f3ebd3';mg.fillRect(0,0,260,260);
   const shapes=[{id:'amazonia',col:'#479642',pts:[[32,78],[65,42],[112,35],[142,58],[135,98],[98,118],[52,115],[24,96]]},{id:'caatinga',col:'#e6ad5c',pts:[[175,64],[228,74],[234,108],[198,128],[172,112]]},{id:'cerrado',col:'#eda126',pts:[[112,96],[175,64],[174,126],[164,166],[122,172],[104,132]]},{id:'pantanal',col:'#3b99bd',pts:[[74,124],[106,126],[112,172],[82,178],[72,150]]},{id:'mata_atlantica',col:'#2e7d3b',pts:[[174,114],[226,112],[204,164],[164,198],[134,196],[154,164]]},{id:'pampa',col:'#7d5ba6',pts:[[118,198],[156,198],[136,238],[104,224]]}];
   shapes.forEach(sh=>{mg.beginPath();sh.pts.forEach(([x,y],i)=>i?mg.lineTo(x,y):mg.moveTo(x,y));mg.closePath();mg.fillStyle=sh.col;mg.fill();mg.lineWidth=sh.id===state.biomeId?3:1.5;mg.strokeStyle=sh.id===state.biomeId?'#fff2a6':'#3d2b18';mg.stroke()});
+  mg.strokeStyle='#5cd2e3';mg.lineWidth=2;mg.beginPath();mg.moveTo(36,86);mg.quadraticCurveTo(86,76,142,60);mg.stroke();
+  mg.strokeStyle='#2b2116';mg.lineWidth=1.5;mg.beginPath();mg.moveTo(36,180);mg.lineTo(36,216);mg.moveTo(18,198);mg.lineTo(54,198);mg.stroke();
+  mg.fillStyle='#2b2116';mg.font='bold 10px monospace';mg.fillText('N',33,177);mg.fillText('S',33,226);mg.fillText('O',9,201);mg.fillText('L',57,201);
   mg.font='bold 9px monospace';
-  Object.values(BIOMES).forEach(b=>{mg.fillStyle='#141008';mg.fillText(b.name.toUpperCase(),b.mapPos.x-22,b.mapPos.y+12);if(b.id===state.biomeId){mg.fillStyle='#ff4d4d';mg.beginPath();mg.arc(b.mapPos.x,b.mapPos.y-4,5,0,Math.PI*2);mg.fill()}});
-  $('mapModalSub').textContent=`Você está em: ${currentBiome().name}`;
+  Object.values(BIOMES).forEach(b=>{mg.fillStyle='#141008';mg.fillText(b.name.toUpperCase(),b.mapPos.x-22,b.mapPos.y+12);if(b.id===state.biomeId){mg.fillStyle='#ff4d4d';mg.beginPath();mg.arc(b.mapPos.x,b.mapPos.y-4,5,0,Math.PI*2);mg.fill();mg.strokeStyle='#fff';mg.lineWidth=1.5;mg.stroke()}});
+  const cur=currentBiome(),exitList=Object.entries(cur.exits).map(([dir,ex])=>`${dir==='north'?'Norte':dir==='south'?'Sul':dir==='east'?'Leste':'Oeste'}: ${BIOMES[ex.to].name}`).join(' • ');
+  $('mapModalSub').textContent=`Você está em: ${cur.name} | Saídas: ${exitList}`;
 }
 $('btnBrazilMap').onclick=()=>{drawBrazilMapModal();$('mapModal').classList.add('open')};
 $('btnCloseMap').onclick=()=>$('mapModal').classList.remove('open');
 
 function inspectNearby(){
-  const pl=state.player,bm=currentBiome();
-  const near=state.ambientAnimals.find(a=>a.hiddenTimer<=0&&Math.hypot(a.x-pl.x,a.y-pl.y)<95);
-  logToast(near?`${AN[near.kind]?.label||near.kind} em ${bm.name} (${near.state}).`:`${bm.name}: ${bm.desc}`);
+  const pl=state.player,bm=currentBiome();let best=null,bd=95;
+  state.ambientAnimals.forEach(a=>{
+    if(a.hiddenTimer>0)return;const d=Math.hypot(a.x-pl.x,a.y-pl.y);
+    if(d<bd){bd=d;const lbl=(AN[a.kind]||{}).label||a.kind;if(a.deadTimer>0){best=`Restos de ${lbl} em ${bm.name}.`;return}const act=a.state==='tree_climb'?' (subindo na árvore)':(a.state==='tree_hang'||a.state==='tree_move')?' (pendurada na copa)':a.state==='tree_descend'?' (descendo da árvore)':a.state==='perched'?' (pousada na árvore)':a.state==='hunt'?' (caçando!)':a.state==='resting'?' (descansando)':a.state==='flee'?' (fugindo!)':a.state==='hiding'?' (escondido na vegetação)':a.state==='drink'?' (bebendo água)':a.state==='eat'?' (comendo)':'';best=`Fauna de ${bm.name}: ${lbl}${act}`}
+  });
+  if(!best&&pl.inWater)best=`Águas de ${bm.name}: nadando entre a vegetação aquática e peixes nativos.`;
+  if(!best)best=`${bm.name}: ${bm.desc}`;
+  state.effects.push({x:pl.x,y:pl.y-16,r:6,maxR:34,color:'#a8f582',life:.45,maxLife:.45});logToast(best);
 }
 
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();state.keys[k]=true;state.player.targetX=state.player.targetY=null;if(k==='e'||k===' ')inspectNearby();if(k==='m')$('btnBrazilMap').click()});
 addEventListener('keyup',e=>{state.keys[e.key.toLowerCase()]=false});
+addEventListener('blur',()=>{state.keys={};state.dpadDir=null});
 document.querySelectorAll('.dpad button').forEach(btn=>{
-  const d=btn.dataset.dir,s=e=>{e.preventDefault();if(d==='inspect')inspectNearby();else{state.dpadDir=d;state.player.targetX=state.player.targetY=null}},end=e=>{e.preventDefault();if(state.dpadDir===d)state.dpadDir=null};
-  btn.addEventListener('touchstart',s,{passive:false});btn.addEventListener('touchend',end,{passive:false});btn.onmousedown=s;btn.onmouseup=end;
+  const dir=btn.dataset.dir,s=e=>{e.preventDefault();if(dir==='inspect')inspectNearby();else{state.dpadDir=dir;state.player.targetX=state.player.targetY=null}},end=e=>{e.preventDefault();if(state.dpadDir===dir)state.dpadDir=null};
+  btn.addEventListener('touchstart',s,{passive:false});btn.addEventListener('touchend',end,{passive:false});btn.addEventListener('touchcancel',end,{passive:false});btn.onmousedown=s;btn.onmouseup=end;btn.onmouseleave=end;
 });
-canvas.addEventListener('pointerdown',e=>{const cam=getCamera();state.player.targetX=e.clientX/SCALE+cam.x;state.player.targetY=e.clientY/SCALE+cam.y});
+canvas.addEventListener('pointerdown',e=>{const cam=getCamera();state.player.targetX=Math.max(20,Math.min(state.worldW-20,e.clientX/SCALE+cam.x));state.player.targetY=Math.max(20,Math.min(state.worldH-40,e.clientY/SCALE+cam.y))});
 $('btnCharMale').onclick=()=>{state.charType='male';$('btnCharMale').classList.add('active');$('btnCharFemale').classList.remove('active')};
 $('btnCharFemale').onclick=()=>{state.charType='female';$('btnCharFemale').classList.add('active');$('btnCharMale').classList.remove('active')};
 $('btnCamZoom').onclick=()=>{const L=[1,1.5,2,3];zoomMode='manual';zoomLevel=L[(L.indexOf(zoomLevel)+1)%L.length];resizeCanvas()};
 const getCamera=()=>({x:Math.max(0,Math.min(Math.max(0,state.worldW-canvas.width),state.player.x-canvas.width/2)),y:Math.max(0,Math.min(Math.max(0,state.worldH-canvas.height),state.player.y-canvas.height/2))});
+
+function checkBiomeBorderCrossing(){
+  if(state.transitionCool>0)return;
+  const pl=state.player,bm=currentBiome(),W=state.worldW,H=state.worldH;
+  if(pl.x<=44&&bm.exits.west){buildBiomeScene(bm.exits.west.to,bm.exits.west.entry);logToast(`Você cruzou a transição oeste para ${BIOMES[bm.exits.west.to].name}!`)}
+  else if(pl.x>=W-44&&bm.exits.east){buildBiomeScene(bm.exits.east.to,bm.exits.east.entry);logToast(`Você cruzou a transição leste para ${BIOMES[bm.exits.east.to].name}!`)}
+  else if(pl.y<=48&&bm.exits.north){buildBiomeScene(bm.exits.north.to,bm.exits.north.entry);logToast(`Você avançou ao norte para ${BIOMES[bm.exits.north.to].name}!`)}
+  else if(pl.y>=H-70&&bm.exits.south){buildBiomeScene(bm.exits.south.to,bm.exits.south.entry);logToast(`Você avançou ao sul para ${BIOMES[bm.exits.south.to].name}!`)}
+}
 
 function update(dt){
   state.time+=dt;if(state.transitionCool>0)state.transitionCool=Math.max(0,state.transitionCool-dt);
@@ -635,44 +946,82 @@ function update(dt){
   let vx=(K.d||K.arrowright||state.dpadDir==='right'?1:0)-(K.a||K.arrowleft||state.dpadDir==='left'?1:0);
   let vy=(K.s||K.arrowdown||state.dpadDir==='down'?1:0)-(K.w||K.arrowup||state.dpadDir==='up'?1:0);
   if(!vx&&!vy&&pl.targetX!==null){const dx=pl.targetX-pl.x,dy=pl.targetY-pl.y,d=Math.hypot(dx,dy);if(d>6){vx=dx/d;vy=dy/d}else pl.targetX=pl.targetY=null}
-  pl.inWater=isWater(pl.x,pl.y);
+  const wasInWater=pl.inWater;pl.inWater=isWater(pl.x,pl.y);
+  if(pl.inWater!==wasInWater)state.effects.push({x:pl.x,y:pl.y,r:4,maxR:20,color:'#a6f3ff',life:.35,maxLife:.35});
   const spd=pl.inWater?106:174;
-  if(vx||vy){const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l,mx=Math.max(36,Math.min(state.worldW-36,pl.x+nx*spd*dt)),my=Math.max(40,Math.min(state.worldH-65,pl.y+ny*spd*dt));if(!solid(mx,pl.y))pl.x=mx;if(!solid(pl.x,my))pl.y=my;pl.walkFrame+=dt*8.5;pl.dx=nx;pl.dy=ny;pl.moving=true}else pl.moving=false;
+  if(vx||vy){
+    const l=Math.hypot(vx,vy),nx=vx/l,ny=vy/l,mx=Math.max(36,Math.min(state.worldW-36,pl.x+nx*spd*dt)),my=Math.max(40,Math.min(state.worldH-65,pl.y+ny*spd*dt));
+    const okX=!solid(mx,pl.y),okY=!solid(pl.x,my);
+    if(okX)pl.x=mx;if(okY)pl.y=my;if(!okX&&!okY&&pl.targetX!==null)pl.targetX=pl.targetY=null;
+    pl.walkFrame+=dt*(pl.inWater?6.5:8.5);pl.dx=nx;pl.dy=ny;pl.moving=okX||okY;
+    if(pl.inWater&&Math.random()<.28)state.effects.push({x:pl.x+(Math.random()-.5)*10,y:pl.y+(Math.random()-.5)*4,r:2,maxR:11,color:'#d8fbff',life:.28,maxLife:.28});
+  }else pl.moving=false;
 
-  if(state.transitionCool<=0){
-    if(pl.x<=44&&bm.exits.west)buildBiomeScene(bm.exits.west.to,bm.exits.west.entry);
-    else if(pl.x>=state.worldW-44&&bm.exits.east)buildBiomeScene(bm.exits.east.to,bm.exits.east.entry);
-    else if(pl.y<=48&&bm.exits.north)buildBiomeScene(bm.exits.north.to,bm.exits.north.entry);
-    else if(pl.y>=state.worldH-70&&bm.exits.south)buildBiomeScene(bm.exits.south.to,bm.exits.south.entry);
-  }
+  checkBiomeBorderCrossing();
   state.ambientAnimals.forEach(a=>updateAmbient(a,dt));
-  state.motes.forEach(m=>{m.phase+=dt*2.4;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.y>state.worldH-185)m.y=25});
-  $('hudCoords').textContent=`${bm.name} • X:${pl.x|0} Y:${pl.y|0}`;
+  state.motes.forEach(m=>{m.phase+=dt*2.4;m.x+=m.vx*dt+Math.sin(m.phase)*3*dt;m.y+=m.vy*dt;if(m.leaf){if(m.y>state.worldH-185){m.y=25;m.x=Math.random()*state.worldW}}else if(m.y<30){m.y=state.worldH-240;m.x=Math.random()*state.worldW}if(m.x<0)m.x=state.worldW;if(m.x>state.worldW)m.x=0});
+  state.effects=state.effects.filter(ef=>(ef.life-=dt)>0&&(ef.r=6+(ef.maxR-6)*(1-ef.life/ef.maxLife)));
+
+  let zone=pl.inWater?'Nadando nas Águas':'Interior do Bioma';
+  if(pl.x<220&&bm.exits.west)zone=`Transição Oeste → ${BIOMES[bm.exits.west.to].name}`;
+  else if(pl.x>state.worldW-220&&bm.exits.east)zone=`Transição Leste → ${BIOMES[bm.exits.east.to].name}`;
+  else if(pl.y<190&&bm.exits.north)zone=`Transição Norte → ${BIOMES[bm.exits.north.to].name}`;
+  else if(pl.y>state.worldH-220&&bm.exits.south)zone=`Transição Sul → ${BIOMES[bm.exits.south.to].name}`;
+  $('hudCoords').textContent=`${zone} • X:${pl.x|0} Y:${pl.y|0}`;
 }
+
+function drawHero(x,y,wf,moving,dx,dy,inWater){
+  const ix=x|0,iy=y|0,dir=Math.abs(dy)>=Math.abs(dx)?(dy<0?'up':'down'):(dx<0?'left':'right'),sp=heroSprite(dir,moving?(Math.floor(wf)%4):0,state.charType==='female',inWater);
+  if(inWater){
+    const ripple=Math.sin(state.time*6+wf)*1.5;
+    ctx.strokeStyle='rgba(216,251,255,.75)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(ix,iy+1,11+ripple*.5,4,0,0,Math.PI*2);ctx.stroke();
+    ctx.save();ctx.beginPath();ctx.rect(ix-16,iy-34,32,33);ctx.clip();ctx.drawImage(sp,(x-12)|0,(y-25+(moving?Math.sin(wf*1.4)*1.5:0))|0);ctx.restore();
+    p(ctx,ix-9,iy,18,2,'rgba(92,210,227,.55)');return;
+  }
+  shadow(ix,iy+1,16);ctx.drawImage(sp,(x-12)|0,(y-29)|0);
+}
+const inView=(x,y,cx,cy,m)=>x>cx-m&&x<cx+canvas.width+m&&y>cy-m-40&&y<cy+canvas.height+m+60;
 
 function render(){
   if(!state.bake)return;
-  const cam=getCamera(),cx=Math.round(cam.x),cy=Math.round(cam.y),T=state.time,pl=state.player,bm=currentBiome();
-  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#09140c';ctx.fillRect(0,0,canvas.width,canvas.height);
+  const cam=getCamera(),cx=Math.round(cam.x),cy=Math.round(cam.y),T=state.time,W=canvas.width,Hh=canvas.height,pl=state.player,bm=currentBiome();
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#09140c';ctx.fillRect(0,0,W,Hh);
   ctx.save();ctx.translate(-cx,-cy);ctx.drawImage(state.bake,0,0);
-  state.riverFlora.forEach(rf=>flora.draw(ctx,rf.kind,rf.x+Math.sin(T*2.2+rf.phase)*1.5,rf.y,{scale:.75,seed:rf.seed}));
-  state.flowers.forEach(fl=>flora.draw(ctx,fl.kind,fl.x,fl.y-8,{scale:fl.scale,seed:fl.seed}));
+
+  state.riverFlora.forEach(rf=>{if(!inView(rf.x,rf.y,cx,cy,44))return;flora.draw(ctx,rf.kind,rf.x+Math.sin(T*2.2+rf.phase)*1.5,rf.y,{scale:.75,seed:rf.seed})});
+  state.pebbles.forEach(r=>{if(inView(r.x,r.y,cx,cy,16)){const ps=pebbleSprite(r.idx,r.dry);ctx.drawImage(ps,(r.x-ps.width/2)|0,(r.y-ps.height/2)|0)}});
+  state.flowers.forEach(fl=>{if(!inView(fl.x,fl.y,cx,cy,36))return;flora.draw(ctx,fl.kind,fl.x+(Math.sin(T*2+fl.x*.05)>.35?1:0),fl.y-8,{scale:fl.scale,seed:fl.seed})});
 
   const dr=[];
-  state.ambientAnimals.forEach(a=>dr.push({y:a.y,d:()=>drawAmbient(a)}));
-  state.trees.forEach(t=>dr.push({y:t.y,d:()=>{shadow(t.x|0,t.y|0,((t.giant?44:30)*t.scale)|0);p(ctx,t.x-5,t.y-22,10,22,'#5a371c')}}));
-  state.obs.forEach(o=>dr.push({y:o.y+o.h,d:()=>ctx.drawImage(o.spr,o.x-1,o.y-1)}));
-  dr.push({y:pl.y,d:()=>{
-    const dir=Math.abs(pl.dy)>=Math.abs(pl.dx)?(pl.dy<0?'up':'down'):(pl.dx<0?'left':'right');
-    if(!pl.inWater)shadow(pl.x|0,(pl.y|0)+1,16);
-    ctx.drawImage(heroSprite(dir,pl.moving?Math.floor(pl.walkFrame)%4:0,state.charType==='female',pl.inWater),(pl.x-12)|0,(pl.y-29)|0);
-  }});
+  state.ambientAnimals.forEach(a=>inView(a.x,a.y,cx,cy,52)&&dr.push({y:a.y,d:()=>drawAmbient(a)}));
+  state.trees.forEach(t=>{if(!inView(t.x,t.y,cx,cy,76))return;dr.push({y:t.y,d:()=>{shadow(t.x|0,t.y|0,((t.giant?44:30)*t.scale)|0);const tr=standTrunk(t);ctx.drawImage(tr,(t.x-tr.width/2)|0,(t.y-tr.height+3)|0)}})});
+  state.obs.forEach(o=>inView(o.x+o.w/2,o.y+o.h/2,cx,cy,140)&&dr.push({y:o.y+o.h,d:()=>{ctx.fillStyle='rgba(6,16,9,.32)';ctx.fillRect(o.x+2,o.y+o.h+1,o.w-2,3);ctx.drawImage(o.spr,o.x-1,o.y-1)}}));
+  dr.push({y:pl.y,d:()=>drawHero(pl.x,pl.y,pl.walkFrame,pl.moving,pl.dx,pl.dy,pl.inWater)});
   dr.sort((a,c)=>a.y-c.y).forEach(o=>o.d());
 
-  state.trees.forEach(t=>flora.draw(ctx,t.canopyType,t.x,getCanopyY(t),{scale:t.scale,seed:t.seed}));
-  state.nests.forEach(ns=>ctx.drawImage(nestSprite(ns.hasEggs),(ns.x-8)|0,(ns.y-5)|0));
-  state.motes.forEach(m=>{ctx.fillStyle=bm.ground[3];ctx.fillRect(m.x|0,m.y|0,2,2)});
+  state.trees.forEach(t=>{
+    if(!inView(t.x,t.y,cx,cy,92))return;
+    const rad=(t.giant?44:28)*t.scale,ov=Math.abs(pl.x-t.x)<rad&&pl.y<t.y+12&&pl.y>t.y-rad*1.5;
+    ctx.globalAlpha=ov?.45:1;flora.draw(ctx,t.canopyType,t.x,getCanopyScreenY(t),{scale:t.scale,seed:t.seed});ctx.globalAlpha=1;
+  });
+
+  state.nests.forEach(ns=>{if(!inView(ns.x,ns.y,cx,cy,40))return;const nsp=nestSprite(ns.hasEggs);ctx.drawImage(nsp,(ns.x-nsp.width/2)|0,(ns.y-nsp.height/2)|0)});
+  state.motes.forEach(m=>{
+    if(!inView(m.x,m.y,cx,cy,18))return;const x=m.x|0,y=m.y|0;
+    if(m.leaf){const sway=(Math.sin(T*3+m.phase)*2)|0;ctx.fillStyle=bm.ground[0];ctx.fillRect(x+sway-1,y-1,4,3);ctx.fillStyle=bm.ground[3];ctx.fillRect(x+sway,y,2,2)}
+    else{ctx.globalAlpha=Math.max(.1,.35+Math.sin(T*4+m.phase)*.35);ctx.fillStyle='#ffe9a3';ctx.fillRect(x,y,2,2);ctx.globalAlpha=1}
+  });
+  state.effects.forEach(ef=>{const al=Math.max(0,ef.life/ef.maxLife);ctx.save();ctx.globalAlpha=al;for(let i=0;i<14;i++)p(ctx,ef.x+Math.cos(i/14*6.28)*ef.r,ef.y+Math.sin(i/14*6.28)*ef.r,2,2,ef.color);ctx.restore()});
   ctx.restore();
+
+  ctx.save();
+  for(let i=0;i<4;i++){
+    const rx=((i*230+Math.sin(T*.45+i)*26)%(W+120))-60,al=.04+Math.sin(T*1.1+i*1.7)*.02;
+    const grad=ctx.createLinearGradient(rx,0,rx+80,Hh*.75);grad.addColorStop(0,`rgba(255,233,163,${al.toFixed(3)})`);grad.addColorStop(1,'rgba(127,211,90,0)');
+    ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(rx,0);ctx.lineTo(rx+42,0);ctx.lineTo(rx+115,Hh*.75);ctx.lineTo(rx+48,Hh*.75);ctx.closePath();ctx.fill();
+  }
+  const vig=ctx.createRadialGradient(W/2,Hh/2,Math.min(W,Hh)*.34,W/2,Hh/2,Math.max(W,Hh)*.72);vig.addColorStop(0,'rgba(8,22,12,0)');vig.addColorStop(1,'rgba(6,18,10,.18)');
+  ctx.fillStyle=vig;ctx.fillRect(0,0,W,Hh);ctx.restore();
 }
 
 function loop(now){const dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;update(dt);render();requestAnimationFrame(loop)}
