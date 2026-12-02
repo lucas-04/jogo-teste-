@@ -283,7 +283,7 @@ function getJaguarAnimFrame(a,speed){
   let rowKey='walk';
   if(speed>34||a.state==='hunt')rowKey='run';
   else if(speed>5)rowKey=Math.abs(a.vy)>Math.abs(a.vx)*1.15?(a.vy<0?'back':'front'):'walk';
-  else rowKey=a.state==='drink'?'front':(Math.sin(a.phase*.25)>.45?'rest':(near?'front':'walk'));
+  else rowKey=(a.state==='drink'||a.state==='eat')?'front':(Math.sin(a.phase*.25)>.45?'rest':(near?'front':'walk'));
   const frames=jaguarRows[rowKey]||jaguarRows.walk;
   if(!frames||!frames.length)return null;
   return{frame:frames[speed<=5&&rowKey==='walk'?0:(Math.floor(a.phase*1.7)%frames.length)],rowKey};
@@ -313,6 +313,7 @@ const state={
   charType:'male',
   player:{x:440,y:460,targetX:null,targetY:null,walkFrame:0,dx:0,dy:1,moving:false,inWater:false},
   ambientAnimals:[],
+  hidingSpots:[],
   trees:[],
   obs:[],
   pebbles:[],
@@ -461,89 +462,201 @@ function animalSprite(kind,f){
   outlinePx(c,'#1a1008');animalCache.set(key,c);return c;
 }
 
+function drawBotoInWater(a,x,y){
+  const sp=Math.hypot(a.vx,a.vy),vert=Math.abs(a.vy)>Math.abs(a.vx)*1.3;
+  const cyc=(a.phase/26)%1,jump=cyc<.2&&sp>3;
+  const jumpProg=jump?(cyc/.2):0;
+  const submerge=jump?Math.sin(jumpProg*Math.PI):0;
+  const diveOffset=jump?(6-submerge*18):(5+Math.sin(a.phase*.7)*1.4);
+  const dir=a.fx<0?-1:1;
+
+  ctx.save();
+  if(BOTO.ok){
+    const row=jump?4:vert?(a.vy>0?2:3):sp>14?1:sp>2?0:5;
+    const f=jump?Math.floor(jumpProg*8)%8:Math.floor(a.phase*1.5)%8;
+    const D=40,drawDir=(row===2||row===3)?1:dir;
+    if(!jump){
+      ctx.beginPath();
+      ctx.rect(x-24,y-28,48,29);
+      ctx.clip();
+    }
+    ctx.translate(x,(y+diveOffset)|0);
+    ctx.scale(drawDir,1);
+    ctx.globalAlpha=jump?.98:.86;
+    ctx.drawImage(BOTO.img,f*56,row*56,56,56,(-D/2)|0,(-D+10)|0,D,D);
+  }else{
+    const spr=animalSprite('boto',Math.floor(a.phase*.9)%2+1);
+    if(!jump){
+      ctx.beginPath();
+      ctx.rect(x-22,y-24,44,25);
+      ctx.clip();
+    }
+    ctx.translate(x,(y+diveOffset)|0);
+    ctx.scale(dir,1);
+    ctx.globalAlpha=jump?.96:.82;
+    ctx.drawImage(spr,-20,-29);
+  }
+  ctx.restore();
+
+  const wave=Math.sin(state.time*5+a.phase)*1.5;
+  ctx.strokeStyle=jump?'rgba(232,253,255,.8)':'rgba(210,248,255,.6)';
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.ellipse(x,y+1,(jump?10:13)+wave*.4,jump?3:4,0,0,Math.PI*2);
+  ctx.stroke();
+  if(!jump){
+    p(ctx,x-12,y,24,2,'rgba(42,143,160,.62)');
+    p(ctx,x-8,y+1,16,1,'rgba(170,242,255,.55)');
+  }
+}
+
 function drawAmbient(a){
   const x=a.x|0,y=a.y|0;
   if(a.hiddenTimer>0)return;
+
+  if(a.deadTimer>0){
+    const alpha=Math.min(1,a.deadTimer/2.5);
+    const spr=animalSprite(a.kind,0);
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    shadow(x,y+2,16);
+    ctx.translate(x,y+1);
+    ctx.scale(a.fx<0?-1:1,-0.78);
+    ctx.drawImage(spr,-20,-26);
+    ctx.restore();
+    return;
+  }
+
   if(a.kind==='onca'){
     const jf=getJaguarAnimFrame(a,Math.hypot(a.vx,a.vy));
     if(jf&&jf.frame){
       const dir=((jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1)*JAGUAR_FACES;
-      const dip=a.state==='drink'?Math.abs(Math.sin(a.phase*1.5))*3:0;
+      const dip=(a.state==='drink'||a.state==='eat')?Math.abs(Math.sin(a.phase*1.5))*3:0;
       shadow(x,y+2,16);ctx.save();ctx.translate(x,(y+dip)|0);ctx.scale(dir,1);
       ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();
       if(a.state==='hunt')p(ctx,x-2,y-26,4,3,'#ffd166');
       return;
     }
   }
-  if(a.kind==='boto'&&BOTO.ok){
-    const sp=Math.hypot(a.vx,a.vy),vert=Math.abs(a.vy)>Math.abs(a.vx)*1.3,cyc=(a.phase/32)%1,jump=cyc<.16&&sp>4;
-    const row=jump?4:vert?(a.vy>0?2:3):sp>14?1:sp>2?0:5,f=jump?Math.floor(cyc/.16*8)%8:Math.floor(a.phase*1.4)%8;
-    const leap=jump?Math.sin((cyc/.16)*Math.PI)*11:0;
-    const D=40,dir=(row===2||row===3)?1:(a.fx<0?-1:1);
-    ctx.strokeStyle='rgba(216,251,255,.65)';ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(x,y+1,12,3.5,0,0,Math.PI*2);ctx.stroke();
-    ctx.save();ctx.translate(x,(y-leap)|0);ctx.scale(dir,1);ctx.globalAlpha=.96;
-    ctx.drawImage(BOTO.img,f*56,row*56,56,56,(-D/2)|0,(-D+10)|0,D,D);ctx.restore();
-    p(ctx,x-10,y+1,20,1,'rgba(220,250,255,.45)');
+
+  if(a.kind==='boto'){
+    drawBotoInWater(a,x,y);
     return;
   }
+
   const s=AN[a.kind]||AN.cutia,mv=Math.hypot(a.vx,a.vy)>4,wet=s.t==='fish'||s.water,alt=s.canFly?a.alt:0,flying=s.canFly&&alt>6;
   const f=flying?3:(mv?(Math.floor(a.phase*.9)%2+1):0),spr=animalSprite(a.kind,f),dir=a.fx<0?-1:1;
   const actionDip=(a.state==='drink'||a.state==='eat')?Math.abs(Math.sin(a.phase*1.6))*3:0;
   const breath=!mv&&!flying&&s.t!=='fish'&&s.t!=='fly'&&!actionDip&&Math.sin(a.phase*.5)>.7?1:0;
   const bob=mv&&!flying&&s.t!=='fish'&&s.t!=='fly'&&Math.sin(a.phase*2)>.6?1:0;
-  const arc=a.kind==='boto'&&mv?Math.max(0,Math.sin(a.phase*.7))*5:0;
-  const lift=s.t==='fly'?18+Math.sin(a.phase*.7)*4:(s.t==='fish'?-12:alt+arc+(flying?Math.sin(a.phase*2.6)*2:0));
+  const lift=s.t==='fly'?18+Math.sin(a.phase*.7)*4:(s.t==='fish'?-12:alt+(flying?Math.sin(a.phase*2.6)*2:0));
   if(s.t==='fly'||flying)shadow(x,y+2,10);else if(!wet)shadow(x,y+1,Math.max(10,(s.bw||8)*2+6));
-  ctx.save();ctx.translate(x,(y-lift-bob+breath+actionDip)|0);ctx.scale(dir,1);if(s.t==='fish'||s.water)ctx.globalAlpha=.92;ctx.drawImage(spr,-20,-29);ctx.restore();
+  ctx.save();
+  if(a.state==='hiding')ctx.globalAlpha=.48;
+  ctx.translate(x,(y-lift-bob+breath+actionDip)|0);
+  ctx.scale(dir,1);
+  if(s.t==='fish'||s.water)ctx.globalAlpha=.9;
+  ctx.drawImage(spr,-20,-29);
+  ctx.restore();
   if(wet)p(ctx,x-9,y+1,18,1,'rgba(220,250,255,.35)');
+}
+
+function findNearestHidingSpot(x,y,threatX,threatY){
+  let best=null,bestScore=Infinity;
+  for(const h of state.hidingSpots){
+    const dAnimal=Math.hypot(h.x-x,h.y-y);
+    if(dAnimal>260||dAnimal<8)continue;
+    const dThreat=Math.hypot(h.x-threatX,h.y-threatY);
+    if(dThreat<75)continue;
+    const score=dAnimal-dThreat*.55;
+    if(score<bestScore){bestScore=score;best=h}
+  }
+  return best;
 }
 
 function updateAmbient(a,dt){
   const st=state,s=AN[a.kind]||AN.cutia,wet=s.t==='fish'||!!s.water,bank=!!BANK[a.kind];
   a.phase+=dt*5;a.t=(a.t||0)-dt;
+
+  if(a.deadTimer>0){
+    a.deadTimer-=dt;
+    if(a.deadTimer<=0){
+      a.deadTimer=0;
+      a.hiddenTimer=4+Math.random()*4;
+    }
+    return;
+  }
+
   if(a.hiddenTimer>0){
     a.hiddenTimer-=dt;
     if(a.hiddenTimer<=0){
       a.x=140+Math.random()*(st.worldW-280);
       a.y=110+Math.random()*(waterTop(a.x)-190);
-      a.state='roam';a.t=1.2;
+      a.state='roam';a.t=1.2;a.hideSpot=null;
     }
     return;
   }
 
-  const distPlayer=Math.hypot(a.x-st.player.x,a.y-st.player.y);
-  if(distPlayer<82&&!wet){
-    const ang=Math.atan2(a.y-st.player.y,a.x-st.player.x),sp=s.canFly?72:a.kind==='onca'?44:50;
-    a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*.7;a.t=.65;a.state='flee';
-    if(s.canFly)a.targetAlt=26;
-  }else if(a.kind==='onca'&&distPlayer>95){
-    let prey=null,bestD=230;
+  const threatOnca=!wet&&a.kind!=='onca'?st.ambientAnimals.find(o=>o.kind==='onca'&&o.deadTimer<=0&&Math.hypot(o.x-a.x,o.y-a.y)<155):null;
+
+  if(threatOnca){
+    const dOnca=Math.max(1,Math.hypot(a.x-threatOnca.x,a.y-threatOnca.y));
+    if(s.canFly){
+      const ang=Math.atan2(a.y-threatOnca.y,a.x-threatOnca.x);
+      a.vx=Math.cos(ang)*78;a.vy=Math.sin(ang)*62;a.targetAlt=28;a.state='flee';a.t=.75;
+    }else{
+      if(!a.hideSpot||Math.hypot(a.hideSpot.x-threatOnca.x,a.hideSpot.y-threatOnca.y)<70){
+        a.hideSpot=findNearestHidingSpot(a.x,a.y,threatOnca.x,threatOnca.y);
+      }
+      if(a.hideSpot){
+        const dx=a.hideSpot.x-a.x,dy=a.hideSpot.y-a.y,dd=Math.hypot(dx,dy);
+        if(dd<12){
+          a.vx=a.vy=0;a.state='hiding';a.t=2.8;
+          if(Math.random()<.08)st.effects.push({x:a.x,y:a.y-4,r:2,maxR:9,color:'#7fd35a',life:.3,maxLife:.3});
+        }else{
+          const runSp=a.kind==='cutia'?72:a.kind==='capivara'?64:42;
+          a.vx=(dx/dd)*runSp;a.vy=(dy/dd)*runSp*.85;a.state='flee';a.t=.25;
+        }
+      }else{
+        const ang=Math.atan2(a.y-threatOnca.y,a.x-threatOnca.x)+(Math.sin(a.phase*.9)*.35);
+        const runSp=a.kind==='cutia'?70:a.kind==='capivara'?62:40;
+        a.vx=Math.cos(ang)*runSp;a.vy=Math.sin(ang)*runSp*.8;a.state='flee';a.t=.3;
+      }
+    }
+  }else if(a.kind==='onca'){
+    let prey=null,bestScore=280;
     for(const o of st.ambientAnimals){
-      if(o===a||!PREY[o.kind]||o.hiddenTimer>0)continue;
+      if(o===a||!PREY[o.kind]||o.hiddenTimer>0||o.deadTimer>0||o.state==='hiding')continue;
       const d=Math.hypot(o.x-a.x,o.y-a.y);
-      if(d<bestD){bestD=d;prey=o}
+      if(d>275)continue;
+      const weight=o.kind==='cutia'?0.8:o.kind==='preguica_comum'?0.85:1.15;
+      const score=d*weight;
+      if(score<bestScore){bestScore=score;prey=o}
     }
     if(prey){
-      a.state='hunt';
       const dx=prey.x-a.x,dy=prey.y-a.y,dd=Math.max(1,Math.hypot(dx,dy));
-      const huntSp=bestD<55?76:54;
-      a.vx=(dx/dd)*huntSp;a.vy=(dy/dd)*huntSp*.82;a.t=.22;
-      if(bestD<16){
-        prey.hiddenTimer=14;prey.vx=prey.vy=0;
-        a.state='eat';a.vx=a.vy=0;a.t=2.4;
-        st.effects.push({x:prey.x,y:prey.y,r:3,maxR:18,color:'#ffd166',life:.45,maxLife:.45});
-        if(Math.hypot(a.x-st.player.x,a.y-st.player.y)<260){
-          logToast(`A onça-pintada caçou uma ${AN[prey.kind].label.toLowerCase()}!`);
+      a.state='hunt';
+      const huntSp=dd<65?84:58;
+      a.vx=(dx/dd)*huntSp;a.vy=(dy/dd)*huntSp*.85;a.t=.18;
+      if(dd<15){
+        prey.deadTimer=11;
+        prey.vx=prey.vy=0;
+        prey.state='dead';
+        prey.hideSpot=null;
+        a.state='eat';a.vx=a.vy=0;a.t=3.6;
+        st.effects.push({x:prey.x,y:prey.y,r:3,maxR:20,color:'#ffd166',life:.5,maxLife:.5});
+        if(Math.hypot(a.x-st.player.x,a.y-st.player.y)<290){
+          logToast(`A onça-pintada abateu uma ${AN[prey.kind].label.toLowerCase()}!`);
         }
         return;
       }
-    }else if(a.state==='hunt')a.state='roam';
-  }
-
-  if(a.t<=0){
+    }else if(a.state==='hunt'){
+      a.state='roam';a.t=.8;
+    }
+  }else if(a.t<=0){
+    a.hideSpot=null;
     const roll=Math.random();
-    if(a.state==='drink'||a.state==='eat'){a.state='roam';a.t=1.2+Math.random()*1.5}
+    if(a.state==='drink'||a.state==='eat'||a.state==='hiding'){a.state='roam';a.t=1.2+Math.random()*1.5}
     else if(!wet&&DRINKERS[a.kind]&&roll<.18){
       const tx=Math.max(90,Math.min(st.worldW-90,a.x+(Math.random()-.5)*140));
       const ty=waterTop(tx)-3;
@@ -555,10 +668,10 @@ function updateAmbient(a,dt){
       if(dd<210){a.vx=(dx/dd)*22;a.vy=(dy/dd)*18;a.t=Math.min(2.2,dd/22);a.state='seek_food'}
       else{a.vx=a.vy=0;a.t=1.4+Math.random()*2}
     }else{
-      const mate=HERD[a.kind]&&st.ambientAnimals.find(o=>{const dd=Math.hypot(o.x-a.x,o.y-a.y);return o!==a&&o.kind===a.kind&&dd>46&&dd<240});
+      const mate=HERD[a.kind]&&st.ambientAnimals.find(o=>{const dd=Math.hypot(o.x-a.x,o.y-a.y);return o!==a&&o.kind===a.kind&&o.deadTimer<=0&&dd>46&&dd<240});
       if(mate&&Math.random()<.55){const dx=mate.x-a.x,dy=mate.y-a.y,dd=Math.hypot(dx,dy);a.vx=dx/dd*16;a.vy=dy/dd*11;a.t=1.4+Math.random()*1.6;a.state='roam'}
       else if(Math.random()<.42){a.vx=a.vy=0;a.t=1.5+Math.random()*3;a.state='idle';if(s.canFly)a.targetAlt=0}
-      else{const sp=s.canFly?38:s.t==='fish'?18:14+Math.random()*12,ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.25:.7);a.t=1.2+Math.random()*2.5;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
+      else{const sp=s.canFly?38:a.kind==='boto'?24:s.t==='fish'?18:14+Math.random()*12,ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.28:.7);a.t=1.2+Math.random()*2.5;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
     }
   }
 
@@ -566,7 +679,7 @@ function updateAmbient(a,dt){
   if(a.state==='seek_food'&&a.t<.35){a.vx=a.vy=0;a.state='eat';a.t=2.2}
 
   if(s.canFly)a.alt+=(a.targetAlt-a.alt)*Math.min(1,dt*4.5);
-  const wt=waterTop(a.x),minY=a.kind==='boto'?wt+12:wet?wt+16:bank?wt-46:70,maxY=a.kind==='boto'?st.worldH-22:wet?st.worldH-35:bank?wt-6:st.worldH-245;
+  const wt=waterTop(a.x),minY=a.kind==='boto'?wt+14:wet?wt+18:bank?wt-46:70,maxY=a.kind==='boto'?st.worldH-20:wet?st.worldH-35:bank?wt-6:st.worldH-245;
   if(a.y<minY)a.vy=Math.abs(a.vy)+4;else if(a.y>maxY)a.vy=-Math.abs(a.vy)-4;
   if(a.x<60)a.vx=Math.abs(a.vx)+4;else if(a.x>st.worldW-60)a.vx=-Math.abs(a.vx)-4;
   a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.abs(a.vx)>1)a.fx=a.vx;
@@ -585,9 +698,9 @@ function updateAmbient(a,dt){
   }
 
   if(wet&&st.effects.length<140){
-    const sp=Math.hypot(a.vx,a.vy),ring=(r,m,l)=>st.effects.push({x:a.x+(Math.random()-.5)*8,y:a.y+2,r:3,maxR:m,color:'#d8fbff',life:l,maxLife:l});
-    if(sp>4){a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=a.kind==='lambari'?.5:.26;ring(3,a.kind==='lambari'?8:15,.6)}}
-    if(a.kind==='boto'){const cy=(a.phase/32)%1,j=cy<.16&&sp>4;if(j!==a.wasJ){a.wasJ=j;ring(4,22,.55);ring(2,30,.75);ring(2,14,.4)}}
+    const sp=Math.hypot(a.vx,a.vy),ring=(r,m,l)=>st.effects.push({x:a.x+(Math.random()-.5)*8,y:a.y+2,r,maxR:m,color:'#d8fbff',life:l,maxLife:l});
+    if(sp>3){a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=a.kind==='lambari'?.5:.24;ring(3,a.kind==='lambari'?8:16,.65)}}
+    if(a.kind==='boto'){const cy=(a.phase/26)%1,j=cy<.2&&sp>3;if(j!==a.wasJ){a.wasJ=j;ring(4,24,.6);ring(2,32,.8);ring(2,15,.45)}}
   }
 }
 
@@ -712,6 +825,7 @@ function buildAmazonScene(){
   const W=state.worldW,H=state.worldH,R=rng(worldSeed*733);
   Object.assign(state.player,{x:440,y:460,targetX:null,targetY:null,dx:0,dy:1,moving:false,inWater:false});
   state.effects=[];
+  state.hidingSpots=[];
   const clear=(x,y,r=0)=>Math.hypot(x-440,y-460)>95+r;
   state.obs=[];
   const hit=(x,y,w,h)=>state.obs.some(o=>x<o.x+o.w+14&&x+w+14>o.x&&y<o.y+o.h+14&&y+h+14>o.y);
@@ -720,7 +834,9 @@ function buildAmazonScene(){
     const vert=R()<.35,w=vert?18:78+(R()*34|0),h=vert?78+(R()*34|0):16;
     const x=80+(R()*(W-160-w)|0),y=90+(R()*(H-430-h)|0);
     if(!clear(x+w/2,y+h/2,Math.max(w,h)/2)||hit(x,y,w,h))continue;
-    state.obs.push({x,y,w,h,spr:logSprite(w,h,vert,n%4)});n++;
+    state.obs.push({x,y,w,h,spr:logSprite(w,h,vert,n%4)});
+    state.hidingSpots.push({x:x+w/2,y:y+h+4,type:'log'});
+    n++;
   }
 
   const nearPath=(x,y,pad)=>Math.abs(y-(430+Math.sin(x*.007+worldSeed)*95))<pad,nearRiver=x=>waterTop(x);
@@ -750,6 +866,7 @@ function buildAmazonScene(){
   });
   arr.sort((a,b)=>a.y-b.y);
   state.trees=arr;
+  arr.forEach(t=>state.hidingSpots.push({x:t.x,y:t.y+8,type:'tree'}));
 
   state.pebbles=spawn(52,i=>{
     const x=80+R()*(W-160);
@@ -766,6 +883,9 @@ function buildAmazonScene(){
     if((n<.35&&!rb)||nearPath(x,y,18))continue;
     const kind=AMAZON.groundFlora[(k+((n*20)|0))%AMAZON.groundFlora.length];
     fl.push({x,y,kind,scale:.72+R()*.45,seed:5000+k*53+(worldSeed*97)});
+    if(['arbusto','samambaia','frutos','cipó'].includes(kind)){
+      state.hidingSpots.push({x,y,type:kind});
+    }
   }
   state.flowers=fl;
 
@@ -775,19 +895,19 @@ function buildAmazonScene(){
   state.ambientAnimals=spawn(36,i=>{
     const kind=pool[i%pool.length],s=AN[kind]||AN.cutia,wet=s.t==='fish'||s.water;
     const x=120+R()*(W-240),y=wet?(H-160+R()*115):BANK[kind]?(waterTop(x)-8-R()*34):(110+R()*(H-355));
-    return{kind,x,y,vx:(R()-.5)*28,vy:(R()-.5)*10,alt:s.canFly?16:0,targetAlt:s.canFly?22:0,phase:R()*6.28,fx:1,state:'roam',hiddenTimer:0};
+    return{kind,x,y,vx:(R()-.5)*28,vy:(R()-.5)*10,alt:s.canFly?16:0,targetAlt:s.canFly?22:0,phase:R()*6.28,fx:1,state:'roam',hiddenTimer:0,deadTimer:0,hideSpot:null};
   });
   state.ambientAnimals.push(
-    {kind:'boto',x:680,y:waterTop(680)+65,vx:18,vy:2,alt:0,targetAlt:0,phase:0,fx:1,state:'roam',hiddenTimer:0},
-    {kind:'boto',x:1320,y:waterTop(1320)+95,vx:-16,vy:-2,alt:0,targetAlt:0,phase:2.1,fx:-1,state:'roam',hiddenTimer:0},
-    {kind:'jacare_comum',x:980,y:waterTop(980)+45,vx:9,vy:1,alt:0,targetAlt:0,phase:1.1,fx:1,state:'roam',hiddenTimer:0},
-    {kind:'lambari',x:520,y:waterTop(520)+80,vx:22,vy:0,alt:0,targetAlt:0,phase:.4,fx:1,state:'roam',hiddenTimer:0},
-    {kind:'lambari',x:1540,y:waterTop(1540)+55,vx:-20,vy:0,alt:0,targetAlt:0,phase:2.6,fx:-1,state:'roam',hiddenTimer:0}
+    {kind:'boto',x:680,y:waterTop(680)+65,vx:18,vy:2,alt:0,targetAlt:0,phase:0,fx:1,state:'roam',hiddenTimer:0,deadTimer:0,hideSpot:null},
+    {kind:'boto',x:1320,y:waterTop(1320)+95,vx:-16,vy:-2,alt:0,targetAlt:0,phase:2.1,fx:-1,state:'roam',hiddenTimer:0,deadTimer:0,hideSpot:null},
+    {kind:'jacare_comum',x:980,y:waterTop(980)+45,vx:9,vy:1,alt:0,targetAlt:0,phase:1.1,fx:1,state:'roam',hiddenTimer:0,deadTimer:0,hideSpot:null},
+    {kind:'lambari',x:520,y:waterTop(520)+80,vx:22,vy:0,alt:0,targetAlt:0,phase:.4,fx:1,state:'roam',hiddenTimer:0,deadTimer:0,hideSpot:null},
+    {kind:'lambari',x:1540,y:waterTop(1540)+55,vx:-20,vy:0,alt:0,targetAlt:0,phase:2.6,fx:-1,state:'roam',hiddenTimer:0,deadTimer:0,hideSpot:null}
   );
 
   state.motes=spawn(68,()=>({x:R()*W,y:R()*(H-180),vx:(R()-.5)*11,vy:4+R()*8,phase:R()*6.28,leaf:R()<.55}));
   bakeAmazonWorld();
-  logToast(`Trecho #${worldSeed}: boto saltando na água, onça caçando e fauna bebendo/comendo.`);
+  logToast(`Trecho #${worldSeed}: boto submerso com saltos, onça caçando e presas buscando abrigo.`);
 }
 
 /* ==================== CONTROLES E OBSERVAÇÃO ==================== */
@@ -800,7 +920,8 @@ function inspectNearby(){
     if(d<bd){
       bd=d;
       const lbl=(AN[a.kind]||{}).label||a.kind;
-      const act=a.state==='hunt'?' (caçando!)':a.state==='drink'?' (bebendo água)':a.state==='eat'?' (comendo)':'';
+      if(a.deadTimer>0){best=`Restos de ${lbl} na mata.`;return}
+      const act=a.state==='hunt'?' (caçando!)':a.state==='flee'?' (fugindo da onça!)':a.state==='hiding'?' (escondido na vegetação)':a.state==='drink'?' (bebendo água)':a.state==='eat'?' (comendo)':'';
       best=`Fauna avistada: ${lbl}${act}`;
     }
   });
