@@ -467,7 +467,7 @@ const SLOTHS={
   walk_back:{frames:[],ready:false}
 };
 
-function sliceSheetFrames(img,scale=0.62){
+function sliceSheetFrames(img,targetHeight=30){
   const[c,g]=cv(img.width,img.height);g.drawImage(img,0,0);
   const id=g.getImageData(0,0,c.width,c.height),d=id.data;
   for(let i=0;i<d.length;i+=4){
@@ -486,9 +486,10 @@ function sliceSheetFrames(img,scale=0.62){
     }
     if(x1<0)continue;
     const bw=x1-x0+1,bh=y1-y0+1;
-    const W=Math.ceil(bw*scale)+4,H=Math.ceil(bh*scale)+4;
+    const autoScale=Math.min(0.45,targetHeight/Math.max(1,bh));
+    const W=Math.ceil(bw*autoScale)+4,H=Math.ceil(bh*autoScale)+4;
     const[fc,fg]=cv(W,H);
-    const dw=Math.max(1,Math.round(bw*scale)),dh=Math.max(1,Math.round(bh*scale));
+    const dw=Math.max(1,Math.round(bw*autoScale)),dh=Math.max(1,Math.round(bh*autoScale));
     fg.imageSmoothingEnabled=true;fg.imageSmoothingQuality='high';
     fg.drawImage(c,k*fw+x0,y0,bw,bh,((W-dw)>>1),H-dh-2,dw,dh);
     const fd=fg.getImageData(0,0,W,H),a=fd.data;
@@ -503,7 +504,7 @@ Object.keys(SLOTHS).forEach(key=>{
   const img=new Image();
   img.onload=()=>{
     try{
-      const frames=sliceSheetFrames(img,0.62);
+      const frames=sliceSheetFrames(img,28);
       if(frames.length){SLOTHS[key].frames=frames;SLOTHS[key].ready=true}
     }catch(e){SLOTHS[key].ready=false}
   };
@@ -513,14 +514,14 @@ Object.keys(SLOTHS).forEach(key=>{
 
 function getSlothFrame(a,speed){
   let key='walk_side';
-  if(a.state==='hiding'||a.state==='resting'||a.state==='idle'&&speed<=2)key='sleep';
+  if(a.state==='hiding'||a.state==='resting'||(a.state==='idle'&&speed<=1.5))key='sleep';
   else if(a.state==='eat'||a.state==='drink')key='crawl_to_sit';
-  else if(speed>24)key=Math.abs(a.vy)>Math.abs(a.vx)*1.2&&a.vy<0?'walk_back':'walk_side';
-  else if(Math.sin(a.phase*.2)>.55)key=Math.sin(a.phase*.5)>0?'hang_a':'hang_b';
-  else if(Math.sin(a.phase*.2)<-.55)key='climb';
+  else if(speed>2.5)key=Math.abs(a.vy)>Math.abs(a.vx)*1.2&&a.vy<0?'walk_back':'walk_side';
+  else if(Math.sin(a.phase*.15)>.55)key=Math.sin(a.phase*.35)>0?'hang_a':'hang_b';
+  else if(Math.sin(a.phase*.15)<-.55)key='climb';
   const entry=SLOTHS[key];
   if(!entry||!entry.ready||!entry.frames.length)return null;
-  const f=entry.frames[Math.floor(a.phase*1.3)%entry.frames.length];
+  const f=entry.frames[Math.floor(a.phase*0.42)%entry.frames.length];
   return{frame:f,key};
 }
 
@@ -855,8 +856,8 @@ function drawAmbient(a){
     const sf=getSlothFrame(a,Math.hypot(a.vx,a.vy));
     if(sf&&sf.frame){
       const dir=a.fx<0?-1:1;
-      const hangLift=(sf.key==='hang_a'||sf.key==='hang_b'||sf.key==='climb')?8+Math.sin(a.phase*.7)*2:0;
-      shadow(x,y+1,14);
+      const hangLift=(sf.key==='hang_a'||sf.key==='hang_b'||sf.key==='climb')?4+Math.sin(a.phase*.25)*1:0;
+      shadow(x,y+1,11);
       ctx.save();
       if(a.state==='hiding')ctx.globalAlpha=.52;
       ctx.translate(x,(y-hangLift)|0);
@@ -915,7 +916,7 @@ function pickJaguarRestSpot(x,y){
 
 function updateAmbient(a,dt){
   const st=state,s=AN[a.kind]||AN.cutia,wet=s.t==='fish'||!!s.water,bank=!!BANK[a.kind];
-  a.phase+=dt*5;a.t=(a.t||0)-dt;
+  a.phase+=dt*(a.kind==='preguica_comum'?2.2:5);a.t=(a.t||0)-dt;
   if(a.huntCooldown>0)a.huntCooldown=Math.max(0,a.huntCooldown-dt);
 
   if(a.deadTimer>0){
@@ -953,12 +954,12 @@ function updateAmbient(a,dt){
           a.vx=a.vy=0;a.state='hiding';a.t=2.8;
           if(Math.random()<.08)st.effects.push({x:a.x,y:a.y-4,r:2,maxR:9,color:'#7fd35a',life:.3,maxLife:.3});
         }else{
-          const runSp=a.kind==='cutia'||a.kind==='prea'?72:a.kind==='capivara'?64:44;
+          const runSp=a.kind==='cutia'||a.kind==='prea'?72:a.kind==='capivara'?64:a.kind==='preguica_comum'?14:44;
           a.vx=(dx/dd)*runSp;a.vy=(dy/dd)*runSp*.85;a.state='flee';a.t=.25;
         }
       }else{
         const ang=Math.atan2(a.y-threatOnca.y,a.x-threatOnca.x)+(Math.sin(a.phase*.9)*.35);
-        const runSp=a.kind==='cutia'||a.kind==='prea'?70:a.kind==='capivara'?62:42;
+        const runSp=a.kind==='cutia'||a.kind==='prea'?70:a.kind==='capivara'?62:a.kind==='preguica_comum'?14:42;
         a.vx=Math.cos(ang)*runSp;a.vy=Math.sin(ang)*runSp*.8;a.state='flee';a.t=.3;
       }
     }
@@ -1034,28 +1035,31 @@ function updateAmbient(a,dt){
     }
   }else if(a.t<=0){
     a.hideSpot=null;
+    const isSloth=a.kind==='preguica_comum';
     const roll=Math.random();
-    if(a.state==='drink'||a.state==='eat'||a.state==='hiding'){a.state='roam';a.t=1.2+Math.random()*1.5}
+    if(a.state==='drink'||a.state==='eat'||a.state==='hiding'){a.state='roam';a.t=(isSloth?2.5:1.2)+Math.random()*1.5}
     else if(!wet&&DRINKERS[a.kind]&&roll<.22){
       const tx=Math.max(90,Math.min(st.worldW-90,a.x+(Math.random()-.5)*160));
       const ty=waterTop(tx)-3;
       const dx=tx-a.x,dy=ty-a.y,dd=Math.max(1,Math.hypot(dx,dy));
-      a.vx=(dx/dd)*24;a.vy=(dy/dd)*20;a.t=Math.min(2.4,dd/24);a.state='seek_water';
+      const spd=isSloth?7:24;
+      a.vx=(dx/dd)*spd;a.vy=(dy/dd)*(spd*.85);a.t=Math.min(isSloth?5:2.4,dd/spd);a.state='seek_water';
     }else if(!wet&&EATERS[a.kind]&&roll<.45&&st.flowers.length){
       const fl=st.flowers[(Math.random()*st.flowers.length)|0];
       const dx=fl.x-a.x,dy=fl.y-a.y,dd=Math.max(1,Math.hypot(dx,dy));
-      if(dd<240){a.vx=(dx/dd)*22;a.vy=(dy/dd)*18;a.t=Math.min(2.4,dd/22);a.state='seek_food'}
-      else{a.vx=a.vy=0;a.t=1.4+Math.random()*2}
+      const spd=isSloth?6:22;
+      if(dd<240){a.vx=(dx/dd)*spd;a.vy=(dy/dd)*(spd*.82);a.t=Math.min(isSloth?5:2.4,dd/spd);a.state='seek_food'}
+      else{a.vx=a.vy=0;a.t=2+Math.random()*2.5}
     }else{
       const mate=HERD[a.kind]&&st.ambientAnimals.find(o=>{const dd=Math.hypot(o.x-a.x,o.y-a.y);return o!==a&&o.kind===a.kind&&o.deadTimer<=0&&dd>46&&dd<250});
       if(mate&&Math.random()<.58){const dx=mate.x-a.x,dy=mate.y-a.y,dd=Math.hypot(dx,dy);a.vx=dx/dd*18;a.vy=dy/dd*13;a.t=1.4+Math.random()*1.6;a.state='roam'}
-      else if(Math.random()<.38){a.vx=a.vy=0;a.t=1.3+Math.random()*2.5;a.state='idle';if(s.canFly)a.targetAlt=0}
-      else{const sp=s.canFly?38:a.kind==='boto'?24:s.t==='fish'?18:16+Math.random()*12,ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.28:.7);a.t=1.2+Math.random()*2.5;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
+      else if(Math.random()<(isSloth?.65:.38)){a.vx=a.vy=0;a.t=(isSloth?3.5:1.3)+Math.random()*3;a.state='idle';if(s.canFly)a.targetAlt=0}
+      else{const sp=s.canFly?38:a.kind==='boto'?24:s.t==='fish'?18:isSloth?(4+Math.random()*4):(16+Math.random()*12),ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.28:.7);a.t=(isSloth?3:1.2)+Math.random()*2.5;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
     }
   }
 
-  if(a.state==='seek_water'&&Math.abs(a.y-(waterTop(a.x)-3))<8){a.vx=a.vy=0;a.state='drink';a.t=2.4}
-  if(a.state==='seek_food'&&a.t<.35){a.vx=a.vy=0;a.state='eat';a.t=2.2}
+  if(a.state==='seek_water'&&Math.abs(a.y-(waterTop(a.x)-3))<8){a.vx=a.vy=0;a.state='drink';a.t=2.8}
+  if(a.state==='seek_food'&&a.t<.35){a.vx=a.vy=0;a.state='eat';a.t=2.6}
 
   if(s.canFly)a.alt+=(a.targetAlt-a.alt)*Math.min(1,dt*4.5);
   const wt=waterTop(a.x),minY=a.kind==='boto'?wt+14:wet?wt+18:bank?wt-46:70,maxY=a.kind==='boto'?st.worldH-20:wet?st.worldH-35:bank?wt-6:st.worldH-245;
@@ -1071,7 +1075,7 @@ function updateAmbient(a,dt){
   }else{
     a.x=nx;a.y=ny;
   }
-  if(Math.abs(a.vx)>1)a.fx=a.vx;
+  if(Math.abs(a.vx)>.5)a.fx=a.vx;
 
   if((a.state==='drink'||a.state==='eat')&&st.effects.length<140){
     a.rt=(a.rt||0)-dt;
@@ -1310,7 +1314,8 @@ function buildBiomeScene(biomeId,entryDir='center'){
   state.ambientAnimals=spawn(34,i=>{
     const kind=bm.fauna[i%bm.fauna.length],s=AN[kind]||AN.cutia,wet=s.t==='fish'||s.water;
     const x=120+R()*(W-240),y=wet?(H-160+R()*115):BANK[kind]?(waterTop(x)-8-R()*34):(110+R()*(H-355));
-    return{kind,x,y,vx:(R()-.5)*28,vy:(R()-.5)*10,alt:s.canFly?16:0,targetAlt:s.canFly?22:0,phase:R()*6.28,fx:1,state:'roam',t:.2+R()*1.2,hiddenTimer:0,deadTimer:0,hideSpot:null,restSpot:null,huntCooldown:0};
+    const initSp=kind==='preguica_comum'?5:28;
+    return{kind,x,y,vx:(R()-.5)*initSp,vy:(R()-.5)*(initSp*.35),alt:s.canFly?16:0,targetAlt:s.canFly?22:0,phase:R()*6.28,fx:1,state:'roam',t:.2+R()*1.2,hiddenTimer:0,deadTimer:0,hideSpot:null,restSpot:null,huntCooldown:0};
   });
   bm.aquatic.forEach((kind,idx)=>{
     const x=340+idx*340;
