@@ -281,9 +281,9 @@ function getJaguarAnimFrame(a,speed){
   if(!jaguarRows.ready)return null;
   const near=Math.hypot(a.x-state.player.x,a.y-state.player.y)<72;
   let rowKey='walk';
-  if(speed>34)rowKey='run';
+  if(speed>34||a.state==='hunt')rowKey='run';
   else if(speed>5)rowKey=Math.abs(a.vy)>Math.abs(a.vx)*1.15?(a.vy<0?'back':'front'):'walk';
-  else rowKey=Math.sin(a.phase*.25)>.45?'rest':(near?'front':'walk');
+  else rowKey=a.state==='drink'?'front':(Math.sin(a.phase*.25)>.45?'rest':(near?'front':'walk'));
   const frames=jaguarRows[rowKey]||jaguarRows.walk;
   if(!frames||!frames.length)return null;
   return{frame:frames[speed<=5&&rowKey==='walk'?0:(Math.floor(a.phase*1.7)%frames.length)],rowKey};
@@ -329,6 +329,9 @@ const waterTop=x=>state.worldH-210+Math.sin(x*.011)*16+Math.sin(x*.042+1)*6;
 const isWater=(x,y)=>y>=waterTop(x)+3;
 const BANK={capivara:1,garca_fauna:1};
 const HERD={capivara:1,arara_comum:1,tucano:1};
+const PREY={cutia:1,capivara:1,preguica_comum:1};
+const EATERS={capivara:1,cutia:1,preguica_comum:1,tucano:1,arara_comum:1,arara_azul:1};
+const DRINKERS={capivara:1,cutia:1,onca:1,garca_fauna:1};
 
 /* ==================== PERSONAGEM EXPLORADOR ==================== */
 function heroSprite(dir,step,fem,swimming=false){
@@ -424,7 +427,7 @@ function animalSprite(kind,f){
     if(s.tail)p(g,cx-s.bw-s.tail+1,cy+(sit?1:-1),s.tail,2,d);
     disc(g,cx,cy,s.bw+1,d,s.bh+1);disc(g,cx,cy-1,s.bw,m,s.bh);disc(g,cx-s.bw+3,cy+1,3,sd,Math.max(2,s.bh-2));disc(g,cx+s.bw-3,cy+1,3,sd,Math.max(2,s.bh-2));
     disc(g,cx-1,cy-2,Math.max(1,s.bw-4),l,Math.max(1,s.bh-3));p(g,cx-s.bw+3,cy-s.bh,s.bw*2-6,1,hl);
-    const hx=cx+s.bw,hy=cy-(s.bh>>1)+(sit?1:0);
+    const hx=cx+s.bw,hy=cy-(s.bh>>1)+(sit?2:0);
     disc(g,hx,hy,s.hd+1,d);disc(g,hx,hy,s.hd,m);disc(g,hx-1,hy-1,Math.max(1,s.hd-2),hl);
     p(g,hx+s.hd-1,hy-1,s.snout,s.hd-1,m);p(g,hx+s.hd-1,hy,s.snout,1,l);p(g,hx+s.hd+s.snout-2,hy-1,1,2,'#1a1008');
     p(g,hx+1,hy-2,2,2,'#111');p(g,hx+1,hy-2,1,1,'#fff');
@@ -437,7 +440,7 @@ function animalSprite(kind,f){
     if(!sit)[x0+3,x0+s.len-5].forEach(x=>p(g,x+(f===1?1:0),gy-2,2,2,d));
     Object.assign(G,{x0,y0});
   }else if(s.t==='bird'){
-    const legH=fly||sit?1:s.leg,cy=gy-legH-s.bh+(sit?2:0),hx=cx+s.bw,hy=cy-s.bh-(sit?Math.max(1,s.neck-2):s.neck);
+    const legH=fly||sit?1:s.leg,cy=gy-legH-s.bh+(sit?2:0),hx=cx+s.bw,hy=cy-s.bh-(sit?Math.max(1,s.neck-3):s.neck);
     if(!fly){p(g,cx-1+(f===1?1:0),gy-legH,1,legH,'#d4a24a');p(g,cx+2-(f===1?1:0),gy-legH,1,legH,'#d4a24a');p(g,cx-2+(f===1?1:0),gy-1,3,1,'#d4a24a');p(g,cx+1-(f===1?1:0),gy-1,3,1,'#d4a24a')}
     if(s.tail)p(g,cx-s.bw-2,cy,2,s.tail,d);
     p(g,hx-3,hy,2,cy-hy,m);disc(g,hx-2,hy,2,m);
@@ -460,53 +463,131 @@ function animalSprite(kind,f){
 
 function drawAmbient(a){
   const x=a.x|0,y=a.y|0;
+  if(a.hiddenTimer>0)return;
   if(a.kind==='onca'){
     const jf=getJaguarAnimFrame(a,Math.hypot(a.vx,a.vy));
     if(jf&&jf.frame){
       const dir=((jf.rowKey==='walk'||jf.rowKey==='run')?(a.fx<0?-1:1):1)*JAGUAR_FACES;
-      shadow(x,y+2,16);ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
-      ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();return;
+      const dip=a.state==='drink'?Math.abs(Math.sin(a.phase*1.5))*3:0;
+      shadow(x,y+2,16);ctx.save();ctx.translate(x,(y+dip)|0);ctx.scale(dir,1);
+      ctx.drawImage(jf.frame,(-jf.frame.width/2)|0,(-jf.frame.height+3)|0);ctx.restore();
+      if(a.state==='hunt')p(ctx,x-2,y-26,4,3,'#ffd166');
+      return;
     }
   }
   if(a.kind==='boto'&&BOTO.ok){
-    const sp=Math.hypot(a.vx,a.vy),vert=Math.abs(a.vy)>Math.abs(a.vx)*1.3,cyc=(a.phase/40)%1,jump=cyc<.12&&sp>4;
-    const row=jump?4:vert?(a.vy>0?2:3):sp>14?1:sp>2?0:5,f=jump?Math.floor(cyc/.12*8)%8:Math.floor(a.phase*1.4)%8;
+    const sp=Math.hypot(a.vx,a.vy),vert=Math.abs(a.vy)>Math.abs(a.vx)*1.3,cyc=(a.phase/32)%1,jump=cyc<.16&&sp>4;
+    const row=jump?4:vert?(a.vy>0?2:3):sp>14?1:sp>2?0:5,f=jump?Math.floor(cyc/.16*8)%8:Math.floor(a.phase*1.4)%8;
+    const leap=jump?Math.sin((cyc/.16)*Math.PI)*11:0;
     const D=40,dir=(row===2||row===3)?1:(a.fx<0?-1:1);
-    ctx.save();ctx.translate(x,y);ctx.scale(dir,1);ctx.globalAlpha=.96;
+    ctx.strokeStyle='rgba(216,251,255,.65)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(x,y+1,12,3.5,0,0,Math.PI*2);ctx.stroke();
+    ctx.save();ctx.translate(x,(y-leap)|0);ctx.scale(dir,1);ctx.globalAlpha=.96;
     ctx.drawImage(BOTO.img,f*56,row*56,56,56,(-D/2)|0,(-D+10)|0,D,D);ctx.restore();
-    p(ctx,x-11,y+1,22,1,'rgba(220,250,255,.45)');p(ctx,x-6,y+3,12,1,'rgba(220,250,255,.25)');
+    p(ctx,x-10,y+1,20,1,'rgba(220,250,255,.45)');
     return;
   }
   const s=AN[a.kind]||AN.cutia,mv=Math.hypot(a.vx,a.vy)>4,wet=s.t==='fish'||s.water,alt=s.canFly?a.alt:0,flying=s.canFly&&alt>6;
   const f=flying?3:(mv?(Math.floor(a.phase*.9)%2+1):0),spr=animalSprite(a.kind,f),dir=a.fx<0?-1:1;
-  const breath=!mv&&!flying&&s.t!=='fish'&&s.t!=='fly'&&Math.sin(a.phase*.5)>.7?1:0,bob=mv&&!flying&&s.t!=='fish'&&s.t!=='fly'&&Math.sin(a.phase*2)>.6?1:0;
-  const arc=a.kind==='boto'&&mv?Math.max(0,Math.sin(a.phase*.7))*4:0;
+  const actionDip=(a.state==='drink'||a.state==='eat')?Math.abs(Math.sin(a.phase*1.6))*3:0;
+  const breath=!mv&&!flying&&s.t!=='fish'&&s.t!=='fly'&&!actionDip&&Math.sin(a.phase*.5)>.7?1:0;
+  const bob=mv&&!flying&&s.t!=='fish'&&s.t!=='fly'&&Math.sin(a.phase*2)>.6?1:0;
+  const arc=a.kind==='boto'&&mv?Math.max(0,Math.sin(a.phase*.7))*5:0;
   const lift=s.t==='fly'?18+Math.sin(a.phase*.7)*4:(s.t==='fish'?-12:alt+arc+(flying?Math.sin(a.phase*2.6)*2:0));
   if(s.t==='fly'||flying)shadow(x,y+2,10);else if(!wet)shadow(x,y+1,Math.max(10,(s.bw||8)*2+6));
-  ctx.save();ctx.translate(x,(y-lift-bob+breath)|0);ctx.scale(dir,1);if(s.t==='fish'||s.water)ctx.globalAlpha=.92;ctx.drawImage(spr,-20,-29);ctx.restore();
+  ctx.save();ctx.translate(x,(y-lift-bob+breath+actionDip)|0);ctx.scale(dir,1);if(s.t==='fish'||s.water)ctx.globalAlpha=.92;ctx.drawImage(spr,-20,-29);ctx.restore();
   if(wet)p(ctx,x-9,y+1,18,1,'rgba(220,250,255,.35)');
 }
 
 function updateAmbient(a,dt){
   const st=state,s=AN[a.kind]||AN.cutia,wet=s.t==='fish'||!!s.water,bank=!!BANK[a.kind];
   a.phase+=dt*5;a.t=(a.t||0)-dt;
-  if(Math.hypot(a.x-st.player.x,a.y-st.player.y)<82&&!wet){
-    const ang=Math.atan2(a.y-st.player.y,a.x-st.player.x),sp=s.canFly?72:a.kind==='onca'?44:50;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*.7;a.t=.65;if(s.canFly)a.targetAlt=26;
-  }else if(a.t<=0){
-    const mate=HERD[a.kind]&&st.ambientAnimals.find(o=>{const dd=Math.hypot(o.x-a.x,o.y-a.y);return o!==a&&o.kind===a.kind&&dd>46&&dd<240});
-    if(mate&&Math.random()<.6){const dx=mate.x-a.x,dy=mate.y-a.y,dd=Math.hypot(dx,dy);a.vx=dx/dd*16;a.vy=dy/dd*11;a.t=1.4+Math.random()*1.6}
-    else if(Math.random()<.45){a.vx=a.vy=0;a.t=1.5+Math.random()*3;if(s.canFly)a.targetAlt=0}
-    else{const sp=s.canFly?38:s.t==='fish'?18:14+Math.random()*12,ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.25:.7);a.t=1.2+Math.random()*2.5;if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
+  if(a.hiddenTimer>0){
+    a.hiddenTimer-=dt;
+    if(a.hiddenTimer<=0){
+      a.x=140+Math.random()*(st.worldW-280);
+      a.y=110+Math.random()*(waterTop(a.x)-190);
+      a.state='roam';a.t=1.2;
+    }
+    return;
   }
+
+  const distPlayer=Math.hypot(a.x-st.player.x,a.y-st.player.y);
+  if(distPlayer<82&&!wet){
+    const ang=Math.atan2(a.y-st.player.y,a.x-st.player.x),sp=s.canFly?72:a.kind==='onca'?44:50;
+    a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*.7;a.t=.65;a.state='flee';
+    if(s.canFly)a.targetAlt=26;
+  }else if(a.kind==='onca'&&distPlayer>95){
+    let prey=null,bestD=230;
+    for(const o of st.ambientAnimals){
+      if(o===a||!PREY[o.kind]||o.hiddenTimer>0)continue;
+      const d=Math.hypot(o.x-a.x,o.y-a.y);
+      if(d<bestD){bestD=d;prey=o}
+    }
+    if(prey){
+      a.state='hunt';
+      const dx=prey.x-a.x,dy=prey.y-a.y,dd=Math.max(1,Math.hypot(dx,dy));
+      const huntSp=bestD<55?76:54;
+      a.vx=(dx/dd)*huntSp;a.vy=(dy/dd)*huntSp*.82;a.t=.22;
+      if(bestD<16){
+        prey.hiddenTimer=14;prey.vx=prey.vy=0;
+        a.state='eat';a.vx=a.vy=0;a.t=2.4;
+        st.effects.push({x:prey.x,y:prey.y,r:3,maxR:18,color:'#ffd166',life:.45,maxLife:.45});
+        if(Math.hypot(a.x-st.player.x,a.y-st.player.y)<260){
+          logToast(`A onça-pintada caçou uma ${AN[prey.kind].label.toLowerCase()}!`);
+        }
+        return;
+      }
+    }else if(a.state==='hunt')a.state='roam';
+  }
+
+  if(a.t<=0){
+    const roll=Math.random();
+    if(a.state==='drink'||a.state==='eat'){a.state='roam';a.t=1.2+Math.random()*1.5}
+    else if(!wet&&DRINKERS[a.kind]&&roll<.18){
+      const tx=Math.max(90,Math.min(st.worldW-90,a.x+(Math.random()-.5)*140));
+      const ty=waterTop(tx)-3;
+      const dx=tx-a.x,dy=ty-a.y,dd=Math.max(1,Math.hypot(dx,dy));
+      a.vx=(dx/dd)*24;a.vy=(dy/dd)*20;a.t=Math.min(2.2,dd/24);a.state='seek_water';
+    }else if(!wet&&EATERS[a.kind]&&roll<.38&&st.flowers.length){
+      const fl=st.flowers[(Math.random()*st.flowers.length)|0];
+      const dx=fl.x-a.x,dy=fl.y-a.y,dd=Math.max(1,Math.hypot(dx,dy));
+      if(dd<210){a.vx=(dx/dd)*22;a.vy=(dy/dd)*18;a.t=Math.min(2.2,dd/22);a.state='seek_food'}
+      else{a.vx=a.vy=0;a.t=1.4+Math.random()*2}
+    }else{
+      const mate=HERD[a.kind]&&st.ambientAnimals.find(o=>{const dd=Math.hypot(o.x-a.x,o.y-a.y);return o!==a&&o.kind===a.kind&&dd>46&&dd<240});
+      if(mate&&Math.random()<.55){const dx=mate.x-a.x,dy=mate.y-a.y,dd=Math.hypot(dx,dy);a.vx=dx/dd*16;a.vy=dy/dd*11;a.t=1.4+Math.random()*1.6;a.state='roam'}
+      else if(Math.random()<.42){a.vx=a.vy=0;a.t=1.5+Math.random()*3;a.state='idle';if(s.canFly)a.targetAlt=0}
+      else{const sp=s.canFly?38:s.t==='fish'?18:14+Math.random()*12,ang=Math.random()*6.28;a.vx=Math.cos(ang)*sp;a.vy=Math.sin(ang)*sp*(wet?.25:.7);a.t=1.2+Math.random()*2.5;a.state='roam';if(s.canFly)a.targetAlt=Math.random()<.65?24:0}
+    }
+  }
+
+  if(a.state==='seek_water'&&Math.abs(a.y-(waterTop(a.x)-3))<8){a.vx=a.vy=0;a.state='drink';a.t=2.4}
+  if(a.state==='seek_food'&&a.t<.35){a.vx=a.vy=0;a.state='eat';a.t=2.2}
+
   if(s.canFly)a.alt+=(a.targetAlt-a.alt)*Math.min(1,dt*4.5);
-  const wt=waterTop(a.x),minY=wet?st.worldH-175:bank?wt-46:70,maxY=wet?st.worldH-35:bank?wt-8:st.worldH-260;
+  const wt=waterTop(a.x),minY=a.kind==='boto'?wt+12:wet?wt+16:bank?wt-46:70,maxY=a.kind==='boto'?st.worldH-22:wet?st.worldH-35:bank?wt-6:st.worldH-245;
   if(a.y<minY)a.vy=Math.abs(a.vy)+4;else if(a.y>maxY)a.vy=-Math.abs(a.vy)-4;
   if(a.x<60)a.vx=Math.abs(a.vx)+4;else if(a.x>st.worldW-60)a.vx=-Math.abs(a.vx)-4;
   a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.abs(a.vx)>1)a.fx=a.vx;
+
+  if((a.state==='drink'||a.state==='eat')&&st.effects.length<140){
+    a.rt=(a.rt||0)-dt;
+    if(a.rt<=0){
+      a.rt=.55;
+      st.effects.push({
+        x:a.x+(a.fx<0?-6:6),y:a.y+2,r:2,
+        maxR:a.state==='drink'?11:8,
+        color:a.state==='drink'?'#b8f4ff':'#9be15d',
+        life:.45,maxLife:.45
+      });
+    }
+  }
+
   if(wet&&st.effects.length<140){
     const sp=Math.hypot(a.vx,a.vy),ring=(r,m,l)=>st.effects.push({x:a.x+(Math.random()-.5)*8,y:a.y+2,r:3,maxR:m,color:'#d8fbff',life:l,maxLife:l});
-    if(sp>4){a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=a.kind==='lambari'?.5:.28;ring(3,a.kind==='lambari'?8:14,.6)}}
-    if(a.kind==='boto'){const cy=(a.phase/40)%1,j=cy<.12&&sp>4;if(j!==a.wasJ){a.wasJ=j;ring(4,20,.5);ring(2,28,.7);ring(2,12,.4)}}
+    if(sp>4){a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=a.kind==='lambari'?.5:.26;ring(3,a.kind==='lambari'?8:15,.6)}}
+    if(a.kind==='boto'){const cy=(a.phase/32)%1,j=cy<.16&&sp>4;if(j!==a.wasJ){a.wasJ=j;ring(4,22,.55);ring(2,30,.75);ring(2,14,.4)}}
   }
 }
 
@@ -694,26 +775,35 @@ function buildAmazonScene(){
   state.ambientAnimals=spawn(36,i=>{
     const kind=pool[i%pool.length],s=AN[kind]||AN.cutia,wet=s.t==='fish'||s.water;
     const x=120+R()*(W-240),y=wet?(H-160+R()*115):BANK[kind]?(waterTop(x)-8-R()*34):(110+R()*(H-355));
-    return{kind,x,y,vx:(R()-.5)*28,vy:(R()-.5)*10,alt:s.canFly?16:0,targetAlt:s.canFly?22:0,phase:R()*6.28,fx:1};
+    return{kind,x,y,vx:(R()-.5)*28,vy:(R()-.5)*10,alt:s.canFly?16:0,targetAlt:s.canFly?22:0,phase:R()*6.28,fx:1,state:'roam',hiddenTimer:0};
   });
   state.ambientAnimals.push(
-    {kind:'boto',x:680,y:H-115,vx:18,vy:2,alt:0,targetAlt:0,phase:0,fx:1},
-    {kind:'boto',x:1320,y:H-90,vx:-16,vy:-2,alt:0,targetAlt:0,phase:2.1,fx:-1},
-    {kind:'jacare_comum',x:980,y:H-145,vx:9,vy:1,alt:0,targetAlt:0,phase:1.1,fx:1},
-    {kind:'lambari',x:520,y:H-80,vx:22,vy:0,alt:0,targetAlt:0,phase:.4,fx:1},
-    {kind:'lambari',x:1540,y:H-120,vx:-20,vy:0,alt:0,targetAlt:0,phase:2.6,fx:-1}
+    {kind:'boto',x:680,y:waterTop(680)+65,vx:18,vy:2,alt:0,targetAlt:0,phase:0,fx:1,state:'roam',hiddenTimer:0},
+    {kind:'boto',x:1320,y:waterTop(1320)+95,vx:-16,vy:-2,alt:0,targetAlt:0,phase:2.1,fx:-1,state:'roam',hiddenTimer:0},
+    {kind:'jacare_comum',x:980,y:waterTop(980)+45,vx:9,vy:1,alt:0,targetAlt:0,phase:1.1,fx:1,state:'roam',hiddenTimer:0},
+    {kind:'lambari',x:520,y:waterTop(520)+80,vx:22,vy:0,alt:0,targetAlt:0,phase:.4,fx:1,state:'roam',hiddenTimer:0},
+    {kind:'lambari',x:1540,y:waterTop(1540)+55,vx:-20,vy:0,alt:0,targetAlt:0,phase:2.6,fx:-1,state:'roam',hiddenTimer:0}
   );
 
   state.motes=spawn(68,()=>({x:R()*W,y:R()*(H-180),vx:(R()-.5)*11,vy:4+R()*8,phase:R()*6.28,leaf:R()<.55}));
   bakeAmazonWorld();
-  logToast(`Trecho #${worldSeed} carregado: troncos em pé e caídos, bosques, pedras com musgo e nado no rio.`);
+  logToast(`Trecho #${worldSeed}: boto saltando na água, onça caçando e fauna bebendo/comendo.`);
 }
 
 /* ==================== CONTROLES E OBSERVAÇÃO ==================== */
 function inspectNearby(){
   const pl=state.player;
   let best=null,bd=95;
-  state.ambientAnimals.forEach(a=>{const d=Math.hypot(a.x-pl.x,a.y-pl.y);if(d<bd){bd=d;best=`Fauna avistada: ${(AN[a.kind]||{}).label||a.kind}`}});
+  state.ambientAnimals.forEach(a=>{
+    if(a.hiddenTimer>0)return;
+    const d=Math.hypot(a.x-pl.x,a.y-pl.y);
+    if(d<bd){
+      bd=d;
+      const lbl=(AN[a.kind]||{}).label||a.kind;
+      const act=a.state==='hunt'?' (caçando!)':a.state==='drink'?' (bebendo água)':a.state==='eat'?' (comendo)':'';
+      best=`Fauna avistada: ${lbl}${act}`;
+    }
+  });
   if(!best&&pl.inWater)best='Águas do rio amazônico: nadando entre vitórias-régias, peixes e botos.';
   else if(!best&&pl.y>state.worldH-245)best='Margem do rio amazônico: igapó, pedras com musgo e vitórias-régias.';
   if(!best)best='Floresta Ombrófila Densa: troncos caídos, sumaúmas, bromélias e cipós.';
