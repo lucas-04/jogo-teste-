@@ -93,12 +93,11 @@ const getCache=(map,k,fn)=>map.has(k)?map.get(k):map.set(k,fn()).get(k);
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const p=(g,x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const disc=(g,cx,cy,rx,col,ry=rx)=>{g.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2||1,1)}};
-const shadow=(x,y,w)=>{ctx.fillStyle='rgba(6,16,9,.32)';ctx.fillRect((x-w/2+2)|0,y-1,w-4,1);ctx.fillRect((x-w/2)|0,y,w,2);ctx.fillRect((x-w/2+2)|0,y+2,w-4,1)};
+const shadow=(x,y,w)=>{ctx.fillStyle='rgba(6,16,9,.34)';ctx.fillRect((x-w/2+2)|0,y-1,w-4,1);ctx.fillRect((x-w/2)|0,y,w,2);ctx.fillRect((x-w/2+2)|0,y+2,w-4,1)};
 const spawn=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).filter(Boolean);
 const rng=s=>{s|=0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;if(f<0){r*=1+f;g*=1+f;b*=1+f}else{r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f}return`rgb(${r|0},${g|0},${b|0})`};
 const hexRGB=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
-const mulRGB=(c,f)=>c.map(v=>Math.max(0,Math.min(255,f<0?v*(1+f):v+(255-v)*f))|0);
 const hash=(x,y)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263);n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
 const vn=(x,y,s)=>{const gx=x/s,gy=y/s,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy,a=hash(ix,iy),b=hash(ix+1,iy),c=hash(ix,iy+1),d=hash(ix+1,iy+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy};
 
@@ -323,7 +322,7 @@ const BOTO={img:new Image(),ok:false};
 BOTO.img.onload=()=>{BOTO.ok=true};BOTO.img.src='./boto_animacoes.png';
 
 const SLOTHS={crawl_to_sit:{frames:[],ready:false},climb:{frames:[],ready:false},sleep:{frames:[],ready:false},walk_side:{frames:[],ready:false},hang_a:{frames:[],ready:false},hang_b:{frames:[],ready:false},walk_back:{frames:[],ready:false}};
-loadSheetMap(SLOTHS,k=>[`${k}.png`,`${k.replaceAll('_',' ')}.png`],{targetHeight:10,maxScale:0.15,minArea:16});
+loadSheetMap(SLOTHS,k=>[`${k}.png`,`${k.replaceAll('_',' ')}.png`],{targetHeight:24,maxScale:0.42,minArea:14});
 
 const JACARE_SHEETS={
   river:{frames:[],ready:false},
@@ -377,6 +376,34 @@ function jacareFallbackSprite(mode,step){
   });
 }
 
+function slothFallbackSprite(key,step){
+  return getCache(animalCache,`sloth_fb_${key}_${step}`,()=>{
+    const[c,g]=cv(42,32),d='#3d2b1d',m='#8c7253',hi='#c7b18b',mask='#261b12';
+    const swing=(step%2===0?-1:1)*2;
+    if(key==='hang_a'||key==='hang_b'||key==='climb'){
+      const cx=21,cy=16+swing;
+      disc(g,cx,cy,8,d,7);disc(g,cx,cy,6,m,6);disc(g,cx-1,cy-2,4,hi,3);
+      disc(g,cx+5,cy-3,5,d,4);disc(g,cx+5,cy-3,4,m,3);
+      p(g,cx+4,cy-4,4,2,mask);p(g,cx+5,cy-4,1,1,'#fff');p(g,cx+7,cy-4,1,1,'#fff');
+      p(g,cx+2,cy-9,2,6,m);p(g,cx+7,cy-9,2,6,m);
+      p(g,cx-4,cy+5,2,6,m);p(g,cx+2,cy+5,2,6,m);
+    }else{
+      const x0=9,y0=13,sleep=key==='sleep';
+      disc(g,x0+10,y0+4,8,d,sleep?5:6);disc(g,x0+10,y0+4,6,m,sleep?4:5);disc(g,x0+9,y0+2,4,hi,3);
+      disc(g,x0+19,y0+2,5,d,4);disc(g,x0+19,y0+2,4,m,3);
+      p(g,x0+18,y0+1,4,2,mask);p(g,x0+19,y0+1,1,1,sleep?'#111':'#fff');p(g,x0+21,y0+1,1,1,sleep?'#111':'#fff');
+      if(!sleep){
+        const l1=step===1?2:0,l2=step===3?2:0;
+        p(g,x0+4+l1,y0+8,3,5-l1,d);p(g,x0+14-l2,y0+8,3,5-l2,d);
+        p(g,x0+18,y0+6,2,6,m);
+      }else{
+        p(g,x0+4,y0+8,4,3,d);p(g,x0+13,y0+8,4,3,d);
+      }
+    }
+    outlinePx(c,'#140d07');return c;
+  });
+}
+
 function getJacareFrame(a,speed){
   const inWater=isWater(a.x,a.y),nearShore=Math.abs(a.y-waterTop(a.x))<26,vert=Math.abs(a.vy)>Math.abs(a.vx)*1.25;
   let key='river';
@@ -398,8 +425,10 @@ function getSlothFrame(a,speed){
   else if(a.state==='hiding'||a.state==='resting'||(a.state==='idle'&&speed<=1.5))key='sleep';
   else if(a.state==='eat'||a.state==='drink')key='crawl_to_sit';
   else if(speed>2.0)key=Math.abs(a.vy)>Math.abs(a.vx)*1.2&&a.vy<0?'walk_back':'walk_side';
+  const step=Math.floor(a.phase*.45)%4;
   const en=SLOTHS[key];
-  return en?.ready&&en.frames.length?{frame:en.frames[Math.floor(a.phase*.45)%en.frames.length]}:null;
+  if(en?.ready&&en.frames.length)return{frame:en.frames[step%en.frames.length]};
+  return{frame:slothFallbackSprite(key,step)};
 }
 
 (()=>{
@@ -465,7 +494,7 @@ const AN={
   tatu:{label:'Tatu-Bola',t:'quad',bw:6,bh:3,c:['#423426','#8c7358','#c4ab8c'],hd:2,leg:2,ear:1,snout:2,tail:3},
   tamandua:{label:'Tamanduá-Bandeira',t:'quad',bw:8,bh:4,c:['#242220','#5c5650','#b8b0a6'],hd:3,leg:3,ear:1,snout:5,tail:7},
   prea:{label:'Preá',t:'quad',bw:4,bh:3,c:['#4a3b2c','#8c755c','#c4ae93'],hd:2,leg:1,ear:1,snout:1,tail:0},
-  preguica_comum:{label:'Preguiça-de-Bentinho',t:'quad',bw:4,bh:3,c:['#473829','#917e64','#cfc09c'],hd:2,leg:2,ear:1,snout:1,tail:1},
+  preguica_comum:{label:'Preguiça-de-Bentinho',t:'quad',bw:8,bh:5,c:['#3d2b1d','#8c7253','#c7b18b'],hd:4,leg:4,ear:2,snout:2,tail:2},
   mico_leao:{label:'Mico-Leão-Dourado',t:'quad',bw:5,bh:3,c:['#8c3e08','#f28c18','#ffd15c'],hd:3,leg:3,ear:1,snout:1,tail:6},
   cutia:{label:'Cutia-Vermelha',t:'quad',bw:5,bh:3,c:['#452a16','#945f2d','#c99357'],hd:3,leg:2,ear:1,snout:2,tail:1},
   tucano:{label:'Tucano-Toco',t:'bird',canFly:1,bw:4,bh:4,neck:2,leg:2,c:['#121212','#242424','#f7f2e4'],beak:'#f79e1b',bk:7,bkh:2,tail:4},
@@ -516,17 +545,94 @@ function animalSprite(kind,f){
 }
 
 function heroSprite(dir,step,fem,swimming=false){
-  return getCache(spriteCache,`h_br_${dir}${step}${fem?1:0}${swimming?'_sw':''}`,()=>{
-    const[c,g]=cv(24,32),cx=12,bob=step%2?-1:0,a=step===1?2:0,b=step===3?2:0,sw=step===1?2:step===3?-2:0;
-    const t=(swimming?16:14)+bob,h=(swimming?12:9)+bob,jk=fem?'#a8325a':'#1f6f8b',hair='#7a3f1e',skin='#f6c9a0';
-    if(!swimming){p(g,cx-4,21,3,6-a,'#b98d5c');p(g,cx+1,21,3,6-b,'#b98d5c');p(g,cx-5,27-a,4,3,'#5a3418');p(g,cx+1,27-b,4,3,'#5a3418')}
-    p(g,cx-5+sw*.3,t,10,swimming?5:7,jk);
-    disc(g,cx,h,6,hair,6);disc(g,cx,h+2,4,skin,4);
-    p(g,cx-6,h-4,12,2,'#e8b030');
-    if(dir!=='up'){p(g,cx-2,h+1,1,2,'#111');p(g,cx+2,h+1,1,2,'#111')}
-    if(fem){p(g,cx-7,h+2,2,5,hair);p(g,cx+5,h+2,2,5,hair)}
-    outlinePx(c,'#1a0e08');
-    if(dir==='left'){const[fc,fg]=cv(24,32);fg.translate(24,0);fg.scale(-1,1);fg.drawImage(c,0,0);return fc}
+  return getCache(spriteCache,`h_16b_${dir}${step}${fem?1:0}${swimming?'_sw':''}`,()=>{
+    const[c,g]=cv(26,34),cx=13,bob=step===1||step===3?-1:0;
+    const lSwing=step===1?2:step===3?-2:0,rSwing=step===1?-2:step===3?2:0;
+    const armSwing=step===1?-1:step===3?1:0;
+    const isUp=dir==='up',isSide=dir==='left'||dir==='right';
+
+    const hairMain=fem?'#5e2418':'#4f2912';
+    const hairHi=fem?'#9e422c':'#8c4e24';
+    const hairDk=fem?'#38120c':'#2e1608';
+    const skin='#f5c396',skinSh='#d99b6c';
+    const coat=fem?'#2c6e58':'#245c7a';
+    const coatHi=fem?'#4ca184':'#3d8cb5';
+    const coatDk=fem?'#184234':'#133547';
+    const pants='#4a3525',pantsDk='#2e1f14',boot='#3b2212',bootHi='#6e4325';
+    const acc=fem?'#e8b948':'#d9822b';
+
+    const hy=(swimming?11:7)+bob;
+    const ty=(swimming?17:15)+bob;
+
+    // Cabelo longo traseiro da exploradora
+    if(fem){
+      if(isUp){
+        disc(g,cx,hy+4,6,hairDk,7);disc(g,cx,hy+3,5,hairMain,6);
+      }else if(!isSide){
+        p(g,cx-6,hy+2,2,8,hairDk);p(g,cx+5,hy+2,2,8,hairDk);
+        p(g,cx-6,hy+2,1,7,hairMain);p(g,cx+5,hy+2,1,7,hairMain);
+      }
+    }
+
+    // Pernas e botas (ocultas na água)
+    if(!swimming){
+      const ly0=ty+6;
+      // Perna esquerda
+      p(g,cx-4,ly0,3,5+lSwing*.5,pants);p(g,cx-4,ly0,1,5,pantsDk);
+      p(g,cx-5,ly0+4+(lSwing>0?1:0),4,3,boot);p(g,cx-4,ly0+4+(lSwing>0?1:0),2,1,bootHi);
+      // Perna direita
+      p(g,cx+2,ly0,3,5+rSwing*.5,pants);p(g,cx+4,ly0,1,5,pantsDk);
+      p(g,cx+2,ly0+4+(rSwing>0?1:0),4,3,boot);p(g,cx+3,ly0+4+(rSwing>0?1:0),2,1,bootHi);
+    }
+
+    // Torso / jaqueta 16-bit
+    const bodyH=swimming?5:7;
+    p(g,cx-5,ty,10,bodyH,coat);
+    p(g,cx-5,ty,2,bodyH,coatHi);
+    p(g,cx+3,ty,2,bodyH,coatDk);
+    // Cinto / faixa utilitária
+    p(g,cx-5,ty+bodyH-2,10,2,acc);
+    if(!isUp){
+      // Camisa interna / detalhe central
+      p(g,cx-1,ty+1,2,bodyH-3,fem?'#f5e6c8':'#e6d5b8');
+    }else{
+      // Mochila de exploração nas costas
+      p(g,cx-4,ty+1,8,5,acc);p(g,cx-3,ty+2,6,3,shade('#d9822b',-.25));
+    }
+
+    // Braços com manga e mão
+    p(g,cx-7,ty+1+armSwing,2,4,coatDk);p(g,cx-7,ty+4+armSwing,2,2,skin);
+    p(g,cx+6,ty+1-armSwing,2,4,coatDk);p(g,cx+6,ty+4-armSwing,2,2,skin);
+
+    // Cabeça e cabelo detalhado
+    disc(g,cx,hy+2,5,skinSh,5);
+    disc(g,cx,hy+1,5,skin,4);
+    if(isUp){
+      disc(g,cx,hy+1,5,hairMain,5);
+      disc(g,cx,hy,4,hairHi,3);
+    }else{
+      disc(g,cx,hy-1,5,hairMain,4);
+      disc(g,cx-1,hy-2,4,hairHi,2);
+      // Franja / mecha lateral
+      p(g,cx-5,hy,2,3,hairMain);p(g,cx+4,hy,2,3,hairMain);
+      if(fem){p(g,cx-2,hy+1,4,2,hairHi)}
+      // Olhos expressivos
+      const ox=isSide?(dir==='right'?2:-2):0;
+      p(g,cx-2+ox,hy+2,1,2,'#141210');
+      p(g,cx+2+ox,hy+2,1,2,'#141210');
+      p(g,cx-2+ox,hy+2,1,1,'#ffffff');
+      p(g,cx+2+ox,hy+2,1,1,'#ffffff');
+      // Bochecha leve
+      p(g,cx-3+ox,hy+4,1,1,'#e08a79');
+      p(g,cx+3+ox,hy+4,1,1,'#e08a79');
+    }
+
+    // Faixa / chapéu / adereço de explorador
+    p(g,cx-5,hy-3,10,2,acc);
+    p(g,cx-3,hy-4,6,1,shade('#e8b948',.22));
+
+    outlinePx(c,'#160d07');
+    if(dir==='left'){const[fc,fg]=cv(26,34);fg.translate(26,0);fg.scale(-1,1);fg.drawImage(c,0,0);return fc}
     return c;
   });
 }
@@ -551,8 +657,12 @@ function logSprite(w,h,vert,seed,dry){
 }
 
 const standTrunk=t=>getCache(spriteCache,`stk_${t.seed}_${t.giant?1:0}_${t.dry?1:0}`,()=>{
-  const tw=t.giant?16:10,h=t.giant?34:26,[c,g]=cv(tw+10,h+2),x0=5;
-  p(g,x0,0,tw,h-4,t.dry?'#78644a':'#5a371c');p(g,x0,0,3,h-4,t.dry?'#a69072':'#8a5a2e');
+  const tw=t.giant?18:12,h=t.giant?36:28,[c,g]=cv(tw+14,h+4),x0=7;
+  // Raízes na base no estilo das referências 16-bit
+  disc(g,x0+tw/2,h-2,tw*.75,t.dry?'#5c4a35':'#3b2210',4);
+  p(g,x0,0,tw,h-4,t.dry?'#78644a':'#5a371c');
+  p(g,x0,0,3,h-4,t.dry?'#a69072':'#8a5a2e');
+  p(g,x0+tw-2,0,2,h-4,t.dry?'#4f402e':'#361e0c');
   p(g,x0-3,h-6,tw+6,4,t.dry?'#78644a':'#5a371c');
   outlinePx(c,'#140c06');return c;
 });
@@ -593,11 +703,10 @@ function drawAmbient(a){
   }
   if(a.kind==='preguica_comum'){
     const inTree=['tree_climb','tree_hang','tree_move','tree_descend'].includes(a.state),sf=getSlothFrame(a,Math.hypot(a.vx,a.vy));
-    if(!inTree)shadow(x,y+1,6);
+    if(!inTree)shadow(x,y+2,15);
     ctx.save();if(a.state==='hiding')ctx.globalAlpha=.52;
     ctx.translate(x,(y-(inTree?(a.treeLift||18):0))|0);ctx.scale(a.fx<0?-1:1,1);
     if(sf?.frame)ctx.drawImage(sf.frame,(-sf.frame.width/2)|0,(-sf.frame.height+2)|0);
-    else{ctx.scale(.45,.45);ctx.drawImage(animalSprite('preguica_comum',0),-20,-29)}
     ctx.restore();return;
   }
   if(a.kind==='jacare_comum'){
@@ -683,13 +792,13 @@ function bakeBiomeWorld(){
   const bm=currentBiome(),W=state.worldW,H=state.worldH,R=rng(bm.seed*977),[c,g]=cv(W,H);
   g.imageSmoothingEnabled=false;
 
-  // Base em blocos de 4px com variação de ruído suave (rápido e com textura de pixel art)
   const step=4;
   for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
     const wt=waterTop(x);
     if(y>=wt){
       const wave=Math.sin(x*.05+y*.18)+Math.cos(x*.11-y*.08);
-      g.fillStyle=y-wt<4?bm.waterHi:(wave>1.45?bm.waterHi:wave<-1.25?shade(bm.water,-.22):bm.water);
+      const deep=y>wt+55;
+      g.fillStyle=y-wt<4?bm.waterHi:(wave>1.45?bm.waterHi:(wave<-1.25||deep)?shade(bm.water,-.25):bm.water);
     }else if(y>=wt-28){
       g.fillStyle=hash(x>>2,y>>2)>.76?shade(bm.sand,-.12):bm.sand;
     }else{
@@ -697,6 +806,16 @@ function bakeBiomeWorld(){
       g.fillStyle=m>.988?bm.ground[3]:n<.38?bm.ground[1]:n<.76?bm.ground[2]:shade(bm.ground[2],.12);
     }
     g.fillRect(x,y,step,step);
+  }
+
+  // Barrancos / muretas de contenção sombreadas no estilo 16-bit das referências
+  const ridgeY=255;
+  for(let x=90;x<W-90;x+=8){
+    const ry=ridgeY+Math.sin(x*.012+bm.seed)*24;
+    p(g,x,ry,8,14,'#4d341c');
+    p(g,x,ry,8,3,bm.ground[3]);
+    p(g,x,ry+3,2,11,'#7a5430');
+    p(g,x+6,ry+3,2,11,'#2b1c0e');
   }
 
   // Trilha sinuosa orgânica com borda em pixel art
@@ -707,7 +826,6 @@ function bakeBiomeWorld(){
     if(hash(x,py|0)>.7)p(g,x,py-2,2,2,shade(bm.path,.18));
   }
 
-  // Tufos de capim e detalhes espalhados pelo cenário
   for(let i=0;i<260;i++){
     const x=4+R()*(W-14)|0,y=6+R()*(waterTop(x)-46)|0;
     g.drawImage(tuftSprite(i%3,bm.ground[3]),x,y);
@@ -808,8 +926,8 @@ canvas.addEventListener('pointerdown',e=>{
   state.player.targetY=Math.max(20,Math.min(state.worldH-40,e.clientY/SCALE+cam.y));
 });
 addEventListener('pointermove',e=>{if(state.stick.active&&state.stick.id===e.pointerId)moveStick(e.clientX,e.clientY)});
-addEventListener('pointerup',e=>{if(state.stick.active&&state.stick.id===e.pointerId)endStick()});
-addEventListener('pointercancel',e=>{if(state.stick.active&&state.stick.id===e.pointerId)endStick()});
+addEventListener('pointerup',e=>{if(state.stick.id===e.pointerId)endStick()});
+addEventListener('pointercancel',e=>{if(state.stick.id===e.pointerId)endStick()});
 
 function drawBrazilMapModal(){
   const mc=$('brazilMapCanvas'),mg=mc.getContext('2d');mg.fillStyle='#f3ebd3';mg.fillRect(0,0,260,260);
@@ -884,11 +1002,11 @@ function render(){
   const dr=[];
   state.ambientAnimals.forEach(a=>inView(a.x,a.y,cx,cy,52)&&dr.push({y:a.y,d:()=>drawAmbient(a)}));
   state.trees.forEach(t=>{if(!inView(t.x,t.y,cx,cy,76))return;dr.push({y:t.y,d:()=>{shadow(t.x|0,t.y|0,((t.giant?44:30)*t.scale)|0);const tr=standTrunk(t);ctx.drawImage(tr,(t.x-tr.width/2)|0,(t.y-tr.height+3)|0)}})});
-  state.obs.forEach(o=>inView(o.x+o.w/2,o.y+o.h/2,cx,cy,140)&&dr.push({y:o.y+o.h,d:()=>{ctx.fillStyle='rgba(6,16,9,.32)';ctx.fillRect(o.x+2,o.y+o.h+1,o.w-2,3);ctx.drawImage(o.spr,o.x-1,o.y-1)}}));
+  state.obs.forEach(o=>inView(o.x+o.w/2,o.y+o.h/2,cx,cy,140)&&dr.push({y:o.y+o.h,d:()=>ctx.drawImage(o.spr,o.x-1,o.y-1)}));
   dr.push({y:pl.y,d:()=>{
     const dir=Math.abs(pl.dy)>=Math.abs(pl.dx)?(pl.dy<0?'up':'down'):(pl.dx<0?'left':'right');
     if(!pl.inWater)shadow(pl.x|0,(pl.y|0)+1,16);
-    ctx.drawImage(heroSprite(dir,pl.moving?Math.floor(pl.walkFrame)%4:0,state.charType==='female',pl.inWater),(pl.x-12)|0,(pl.y-29)|0);
+    ctx.drawImage(heroSprite(dir,pl.moving?Math.floor(pl.walkFrame)%4:0,state.charType==='female',pl.inWater),(pl.x-13)|0,(pl.y-31)|0);
   }});
   dr.sort((a,c)=>a.y-c.y).forEach(o=>o.d());
 
