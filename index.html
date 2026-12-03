@@ -109,11 +109,10 @@ function outlinePx(c,col){
 
 /* ==================== EXTRATOR DO TILESET_AMAZONIA_16BIT.PNG ==================== */
 const TILESET_CFG={
-  amazonia:{src:'tileset_amazonia_16bit.png'}
+  amazonia:{candidates:['tileset_amazonia_16bit.png','Tileset_amazonia_16bit.png']}
 };
-const ATL={ready:false,grass:[],path:[],water:[],waterLily:[],sandShore:[],cliffs:[],waterfalls:[],trees:[],palms:[],bushes:[],plants:[],logs:[],stumps:[],boat:null,hut:null,arch:null};
+const ATL={ready:false,loadedFile:'',grass:[],path:[],water:[],waterLily:[],sandShore:[],cliffs:[],waterfalls:[],trees:[],palms:[],bushes:[],plants:[],logs:[],stumps:[],boat:null,hut:null,arch:null};
 
-// Recorta uma região proporcional (rx,ry,rw,rh em 0..1) e remove apenas o fundo preto externo
 function sliceAtlasRegion(img,rx,ry,rw,rh,{removeBlack=true,scale=1,trim=true}={}){
   const sx=Math.max(0,Math.floor(rx*img.width)),sy=Math.max(0,Math.floor(ry*img.height));
   const sw=Math.max(1,Math.min(img.width-sx,Math.floor(rw*img.width)));
@@ -124,7 +123,7 @@ function sliceAtlasRegion(img,rx,ry,rw,rh,{removeBlack=true,scale=1,trim=true}={
 
   if(removeBlack){
     const id=g.getImageData(0,0,sw,sh),d=id.data;
-    const isBlack=idx=>d[idx]<18&&d[idx+1]<18&&d[idx+2]<18;
+    const isBlack=idx=>d[idx]<20&&d[idx+1]<20&&d[idx+2]<20;
     const vis=new Uint8Array(sw*sh),q=new Int32Array(sw*sh);let qh=0,qt=0;
     const push=i=>{if(!vis[i]){vis[i]=1;q[qt++]=i}};
     for(let x=0;x<sw;x++){if(isBlack(x*4))push(x);if(isBlack(((sh-1)*sw+x)*4))push((sh-1)*sw+x)}
@@ -156,7 +155,6 @@ function sliceAtlasRegion(img,rx,ry,rw,rh,{removeBlack=true,scale=1,trim=true}={
   return out;
 }
 
-// Divide uma árvore em tronco/base (inferior) e copa (superior) para profundidade Y perfeita
 function splitTreeLayers(treeCv,splitRatio=0.60){
   const w=treeCv.width,h=treeCv.height,splitY=Math.floor(h*splitRatio);
   const[topCv,tg]=cv(w,splitY+6);tg.imageSmoothingEnabled=false;
@@ -167,68 +165,67 @@ function splitTreeLayers(treeCv,splitRatio=0.60){
 }
 
 function loadAmazoniaTileset(onDone){
-  const img=new Image();
-  img.onload=()=>{
-    try{
-      // Linha 1 (y: 0.004 .. 0.128): tiles de grama, trilha e paredões de pedra
-      for(let i=0;i<3;i++)ATL.grass.push(sliceAtlasRegion(img,0.005+i*0.0755,0.006,0.071,0.120,{removeBlack:false,scale:0.46}));
-      for(let i=3;i<7;i++)ATL.path.push(sliceAtlasRegion(img,0.005+i*0.0755,0.006,0.071,0.120,{removeBlack:false,scale:0.46}));
-      for(let i=7;i<13;i++)ATL.cliffs.push(sliceAtlasRegion(img,0.005+i*0.0755,0.006,0.073,0.122,{removeBlack:true,scale:0.54}));
+  const list=TILESET_CFG.amazonia.candidates;
+  let idx=0;
+  const tryLoad=()=>{
+    if(idx>=list.length){if(onDone)onDone(false);return}
+    const file=list[idx++];
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        // Paredes rochosos e cachoeiras
+        for(let i=7;i<13;i++)ATL.cliffs.push(sliceAtlasRegion(img,0.005+i*0.0755,0.006,0.073,0.122,{removeBlack:true,scale:0.54}));
+        for(let i=0;i<10;i++)ATL.cliffs.push(sliceAtlasRegion(img,0.005+i*0.081,0.266,0.076,0.122,{removeBlack:true,scale:0.54}));
 
-      // Linha 2 (y: 0.134 .. 0.258): água, vitórias-régias, margem de areia e cachoeiras
-      [0,1,3,4,5].forEach(i=>ATL.water.push(sliceAtlasRegion(img,0.005+i*0.0755,0.136,0.071,0.118,{removeBlack:false,scale:0.46})));
-      ATL.waterLily.push(sliceAtlasRegion(img,0.005+2*0.0755,0.136,0.071,0.118,{removeBlack:false,scale:0.46}));
-      ATL.sandShore.push(sliceAtlasRegion(img,0.005+9*0.0755,0.136,0.071,0.118,{removeBlack:false,scale:0.46}));
-      ATL.waterfalls.push(
-        sliceAtlasRegion(img,0.764,0.136,0.068,0.122,{removeBlack:true,scale:0.65}),
-        sliceAtlasRegion(img,0.835,0.136,0.084,0.122,{removeBlack:true,scale:0.65}),
-        sliceAtlasRegion(img,0.922,0.136,0.072,0.122,{removeBlack:true,scale:0.65})
-      );
+        ATL.waterfalls.push(
+          sliceAtlasRegion(img,0.764,0.136,0.068,0.122,{removeBlack:true,scale:0.65}),
+          sliceAtlasRegion(img,0.835,0.136,0.084,0.122,{removeBlack:true,scale:0.65}),
+          sliceAtlasRegion(img,0.922,0.136,0.072,0.122,{removeBlack:true,scale:0.65})
+        );
 
-      // Linha 3 (y: 0.264 .. 0.392): paredões com musgo pendurado e rochas
-      for(let i=0;i<10;i++)ATL.cliffs.push(sliceAtlasRegion(img,0.005+i*0.081,0.266,0.076,0.122,{removeBlack:true,scale:0.54}));
+        // 6 árvores frondosas com raízes gigantes + 5 palmeiras altas
+        for(let i=0;i<6;i++){
+          const tr=sliceAtlasRegion(img,0.004+i*0.1055,0.400,0.102,0.188,{removeBlack:true,scale:0.62});
+          ATL.trees.push(splitTreeLayers(tr,0.62));
+        }
+        for(let i=0;i<5;i++){
+          const pl=sliceAtlasRegion(img,0.640+i*0.071,0.398,0.068,0.190,{removeBlack:true,scale:0.62});
+          ATL.palms.push(splitTreeLayers(pl,0.46));
+        }
 
-      // Linha 4 (y: 0.398 .. 0.592): 6 árvores frondosas com raízes gigantes + 5 palmeiras altas
-      for(let i=0;i<6;i++){
-        const tr=sliceAtlasRegion(img,0.004+i*0.1055,0.400,0.102,0.188,{removeBlack:true,scale:0.62});
-        ATL.trees.push(splitTreeLayers(tr,0.62));
+        // Arbustos grandes, bananeiras e samambaias
+        for(let i=0;i<14;i++){
+          ATL.bushes.push(sliceAtlasRegion(img,0.004+i*0.071,0.598,0.068,0.100,{removeBlack:true,scale:0.48}));
+        }
+
+        // Bromélias, flores tropicais e vitórias-régias isoladas
+        for(let i=0;i<16;i++){
+          ATL.plants.push(sliceAtlasRegion(img,0.004+i*0.062,0.708,0.058,0.056,{removeBlack:true,scale:0.48}));
+          ATL.plants.push(sliceAtlasRegion(img,0.004+i*0.062,0.768,0.058,0.054,{removeBlack:true,scale:0.48}));
+        }
+
+        // Troncos caídos, tocos, barco e palafita
+        ATL.stumps.push(sliceAtlasRegion(img,0.132,0.892,0.068,0.054,{removeBlack:true,scale:0.50}));
+        ATL.logs.push(
+          sliceAtlasRegion(img,0.004,0.946,0.118,0.048,{removeBlack:true,scale:0.52}),
+          sliceAtlasRegion(img,0.415,0.946,0.095,0.048,{removeBlack:true,scale:0.52}),
+          sliceAtlasRegion(img,0.588,0.946,0.115,0.048,{removeBlack:true,scale:0.52})
+        );
+        ATL.boat=sliceAtlasRegion(img,0.688,0.888,0.098,0.055,{removeBlack:true,scale:0.54});
+        ATL.hut=sliceAtlasRegion(img,0.548,0.884,0.132,0.062,{removeBlack:true,scale:0.54});
+        ATL.arch=sliceAtlasRegion(img,0.750,0.825,0.092,0.115,{removeBlack:true,scale:0.54});
+
+        ATL.ready=true;ATL.loadedFile=file;
+        if(onDone)onDone(true);
+      }catch(err){
+        console.warn('Falha ao recortar tileset:',err);
+        tryLoad();
       }
-      for(let i=0;i<5;i++){
-        const pl=sliceAtlasRegion(img,0.640+i*0.071,0.398,0.068,0.190,{removeBlack:true,scale:0.62});
-        ATL.palms.push(splitTreeLayers(pl,0.46));
-      }
-
-      // Linha 5 (y: 0.596 .. 0.702): arbustos grandes, bananeiras e samambaias
-      for(let i=0;i<14;i++){
-        ATL.bushes.push(sliceAtlasRegion(img,0.004+i*0.071,0.598,0.068,0.100,{removeBlack:true,scale:0.48}));
-      }
-
-      // Linhas 6 e 7 (y: 0.706 .. 0.822): bromélias, flores tropicais e vitórias-régias isoladas
-      for(let i=0;i<16;i++){
-        ATL.plants.push(sliceAtlasRegion(img,0.004+i*0.062,0.708,0.058,0.056,{removeBlack:true,scale:0.48}));
-        ATL.plants.push(sliceAtlasRegion(img,0.004+i*0.062,0.768,0.058,0.054,{removeBlack:true,scale:0.48}));
-      }
-
-      // Linhas 8 e 9 (y: 0.828 .. 0.994): troncos caídos, tocos, barco e palafita
-      ATL.stumps.push(sliceAtlasRegion(img,0.132,0.892,0.068,0.054,{removeBlack:true,scale:0.50}));
-      ATL.logs.push(
-        sliceAtlasRegion(img,0.004,0.946,0.118,0.048,{removeBlack:true,scale:0.52}),
-        sliceAtlasRegion(img,0.415,0.946,0.095,0.048,{removeBlack:true,scale:0.52}),
-        sliceAtlasRegion(img,0.588,0.946,0.115,0.048,{removeBlack:true,scale:0.52})
-      );
-      ATL.boat=sliceAtlasRegion(img,0.688,0.888,0.098,0.055,{removeBlack:true,scale:0.54});
-      ATL.hut=sliceAtlasRegion(img,0.548,0.884,0.132,0.062,{removeBlack:true,scale:0.54});
-      ATL.arch=sliceAtlasRegion(img,0.750,0.825,0.092,0.115,{removeBlack:true,scale:0.54});
-
-      ATL.ready=true;
-      if(onDone)onDone(true);
-    }catch(err){
-      console.warn('Falha ao recortar Tileset_amazonia_16bit.png:',err);
-      if(onDone)onDone(false);
-    }
+    };
+    img.onerror=tryLoad;
+    img.src=encodeURI(`./${file}`);
   };
-  img.onerror=()=>{if(onDone)onDone(false)};
-  img.src=encodeURI(`./${TILESET_CFG.amazonia.src}`);
+  tryLoad();
 }
 
 /* ==================== DEFINIÇÃO DO BIOMA AMAZÔNIA (EXPANSÍVEL) ==================== */
@@ -237,7 +234,7 @@ const BIOMES={
     id:'amazonia',name:'Amazônia',subtitle:'Floresta Tropical Densa • Norte/Noroeste',seed:101,
     mapPos:{x:82,y:76},color:'#3d8e41',
     desc:'Floresta tropical densa, com árvores centenárias, cachoeiras, rios caudalosos e fauna exuberante.',
-    ground:['#173f20','#265e2d','#3d7d38','#6ca848'],path:'#b89b6a',pathBorder:'#7a613b',
+    ground:['#153d1e','#235c2b','#397834','#639e42'],path:'#b89b6a',pathBorder:'#7a613b',
     water:'#246885',waterHi:'#6cc8e0',sand:'#cbb282',cliff:'#4b5257',cliffHi:'#7c858c',cliffDk:'#2a2f33',
     fauna:['morpho','tucano','arara_comum','arara_azul','onca','capivara','preguica_comum','cutia','garca_fauna'],
     aquatic:['boto','boto','jacare_comum','jacare_comum','lambari','lambari'],
@@ -795,45 +792,49 @@ function updateAmbient(a,dt){
 
 const solid=(x,y)=>y<122||state.obs.some(o=>x>o.x-2&&x<o.x+o.w+2&&y>o.y&&y<o.y+o.h+4)||state.trees.some(t=>Math.hypot(x-t.x,(y-t.y)*1.5)<(t.giant?11:6));
 
-/* ==================== PINTURA DO CENÁRIO COM TILESET_AMAZONIA_16BIT ==================== */
+/* ==================== PINTURA CONTÍNUA DO CENÁRIO AMAZÔNICO ==================== */
 function bakeBiomeWorld(){
-  const bm=currentBiome(),W=state.worldW,H=state.worldH,R=rng(bm.seed*977),[c,g]=cv(W,H);
+  const bm=currentBiome(),W=state.worldW,H=state.worldH,[c,g]=cv(W,H);
   g.imageSmoothingEnabled=false;
 
-  // 1. Piso base com tiles reais de grama, trilha e água recortados do Tileset_amazonia_16bit.png
-  if(ATL.ready&&ATL.grass.length){
-    const ts=32;
-    for(let y=0;y<H;y+=ts)for(let x=0;x<W;x+=ts){
-      const wt=waterTop(x+ts/2);
-      const hVal=hash((x/ts)|0,(y/ts)|0);
-      if(y+ts>=wt){
-        const wTile=hVal>.86&&ATL.waterLily.length?ATL.waterLily[0]:ATL.water[Math.floor(hVal*ATL.water.length)%ATL.water.length];
-        g.drawImage(wTile,x,y,ts,ts);
-      }else if(y+ts>=wt-28&&ATL.sandShore.length){
-        g.drawImage(ATL.sandShore[0],x,y,ts,ts);
-      }else{
-        const gTile=ATL.grass[Math.floor(hVal*ATL.grass.length)%ATL.grass.length];
-        g.drawImage(gTile,x,y,ts,ts);
-      }
-    }
-    // Trilha orgânica usando tiles de caminho do atlas
-    for(let x=80;x<W-80;x+=28){
-      const py=470+Math.sin(x*.0065+bm.seed)*85+Math.cos(x*.021)*10;
-      if(isInStream(x,py))continue;
-      const pTile=ATL.path[(x/28|0)%ATL.path.length];
-      g.drawImage(pTile,(x-16)|0,(py-16)|0,32,32);
-    }
-  }else{
-    // Fallback procedural caso o PNG ainda esteja carregando
-    const step=4;
-    for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
-      const wt=waterTop(x);
-      g.fillStyle=y>=wt?bm.water:y>=wt-26?bm.sand:bm.ground[2];
+  // 1. Piso contínuo e orgânico (sem grade quadriculada), água e faixa de margem
+  const step=4;
+  for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
+    const wt=waterTop(x);
+    if(y>=wt){
+      const wv=Math.sin(x*.04+y*.09)+Math.cos(x*.09-y*.05);
+      g.fillStyle=wv>.85?shade(bm.water,.22):wv<-.85?shade(bm.water,-.18):bm.water;
+      g.fillRect(x,y,step,step);
+    }else if(y>=wt-26){
+      const sv=hash(x>>2,y>>2);
+      g.fillStyle=sv>.65?shade(bm.sand,.12):sv<.25?shade(bm.sand,-.14):bm.sand;
+      g.fillRect(x,y,step,step);
+    }else{
+      const n=Math.sin(x*.012+bm.seed)*Math.cos(y*.012)+Math.sin((x+y)*.028)*.45;
+      const idx=n>.55?3:n>.05?2:n>-.45?1:0;
+      g.fillStyle=bm.ground[idx];
       g.fillRect(x,y,step,step);
     }
   }
 
-  // 2. Rio sinuoso que desce do paredão norte até o rio principal
+  // Pontos de textura orgânica na grama sem borda escura
+  for(let i=0;i<3600;i++){
+    const gx=(hash(i,11)*W)|0,gy=(hash(i,29)*(H-235))|0;
+    const tone=hash(i,47)>.5?bm.ground[3]:bm.ground[0];
+    p(g,gx,gy,2,2,tone);
+  }
+
+  // 2. Trilha sinuosa de terra batida
+  for(let x=60;x<W-60;x+=3){
+    const py=470+Math.sin(x*.0065+bm.seed)*85+Math.cos(x*.021)*10;
+    if(isInStream(x,py))continue;
+    const hw=11+Math.sin(x*.03)*3;
+    p(g,x,py-hw-2,3,hw*2+4,bm.pathBorder);
+    p(g,x,py-hw,3,hw*2,bm.path);
+    if(hash(x,7)>.6)p(g,x,py+((hash(7,x)*(hw*2-4)-hw)|0),2,1,shade(bm.path,.2));
+  }
+
+  // 3. Rio sinuoso que desce do paredão norte até o rio principal
   for(let y=108;y<H-160;y+=3){
     const cx=riverCenterX(y),hw=riverHalfWidth(y),wt=waterTop(cx);
     if(y>wt+8)break;
@@ -849,7 +850,7 @@ function bakeBiomeWorld(){
     if(hash(cx|0,y)>.72)p(g,cx-hw+10+((hash(y,cx|0)*(hw*2-20))|0),y,5,1,bm.waterHi);
   }
 
-  // 3. Paredão rochoso norte com blocos de pedra e musgo do Tileset
+  // 4. Paredão rochoso norte com blocos de pedra e musgo do tileset
   if(ATL.ready&&ATL.cliffs.length){
     for(let x=-10;x<W+20;x+=36){
       const cl=ATL.cliffs[(Math.abs(x/36)|0)%ATL.cliffs.length];
@@ -879,20 +880,17 @@ function buildBiomeScene(biomeId,entryDir='center'){
   Object.assign(state.player,{x:sx,y:sy,targetX:null,targetY:null,dx:0,dy:1,moving:false,inWater:false,onBridge:false});
   state.hidingSpots=[];state.nests=[];state.transitionCool=1.2;state.obs=[];state.ripples=[];state.props=[];
 
-  // Pontes de madeira sobre o rio
   state.bridges=[470,840].map(by=>{
     const cx=riverCenterX(by),bw=riverHalfWidth(by)*2+28;
     return{x:cx,y:by,w:bw,h:34,spr:bridgeSprite(bw|0,34)};
   });
 
-  // Cachoeiras recortadas da prancha no paredão norte
   state.waterfalls=[
     {x:riverCenterX(115)-40,top:28,bot:116,w:42,idx:0},
     {x:riverCenterX(115)+38,top:30,bot:116,w:52,idx:1},
     {x:430,top:28,bot:114,w:40,idx:2}
   ];
 
-  // Pedras emergindo na água com espuma
   state.waterRocks=spawn(14,i=>{
     const inMainRiver=i<8;
     const y=inMainRiver?(160+i*125):(waterTop(400+i*180)+24+(i%3)*28);
@@ -901,7 +899,6 @@ function buildBiomeScene(biomeId,entryDir='center'){
     return{x,y,seed:i+1,spr:waterRockSprite(i%5)};
   });
 
-  // Troncos caídos (usando sprites do atlas quando carregados)
   for(let n=0,t=0;n<12&&t<450;t++){
     const spr=(ATL.ready&&ATL.logs.length)?ATL.logs[n%ATL.logs.length]:null;
     const w=spr?spr.width:76,h=spr?spr.height:22;
@@ -911,7 +908,6 @@ function buildBiomeScene(biomeId,entryDir='center'){
     state.hidingSpots.push({x:x+w/2,y:y+h+4});n++;
   }
 
-  // Barco na margem do rio e palafita ribeirinha do Tileset
   if(ATL.ready){
     if(ATL.boat){
       const bx=riverCenterX(620)+riverHalfWidth(620)-18,by=620;
@@ -930,7 +926,6 @@ function buildBiomeScene(biomeId,entryDir='center'){
     }
   }
 
-  // Árvores gigantes com raízes e palmeiras da Amazônia (recortadas do Tileset)
   const arr=[],treeTarget=52;
   for(let k=0;k<560&&arr.length<treeTarget;k++){
     const x=70+R()*(W-140),y=140+R()*(H-385),giant=k%4!==0;
@@ -942,7 +937,6 @@ function buildBiomeScene(biomeId,entryDir='center'){
   arr.sort((a,b)=>a.y-b.y);state.trees=arr;
   arr.forEach((t,i)=>{state.hidingSpots.push({x:t.x,y:t.y+8});if(i%3===0)state.nests.push({x:t.x+(i%2===0?-8:8),y:getCanopyScreenY(t)+8,hasEggs:i%4===0})});
 
-  // Arbustos, bromélias, flores tropicais e vitórias-régias
   state.flowers=spawn(230,k=>{
     const x=80+R()*(W-160),y=135+R()*(H-365);
     if(isInStream(x,y))return null;
@@ -966,7 +960,7 @@ function buildBiomeScene(biomeId,entryDir='center'){
   state.motes=spawn(45,()=>({x:R()*W,y:R()*(H-180),vx:(R()-.5)*11,vy:4+R()*8,phase:R()*6.28,leaf:R()<.55}));
   $('hudBiomeTitle').textContent=`BIOMA: ${bm.name.toUpperCase()}`;
   bakeBiomeWorld();
-  logToast(ATL.ready?'Amazônia carregada com Tileset_amazonia_16bit.png!':'Amazônia carregada (modo fallback).');
+  logToast(ATL.ready?`Amazônia carregada com ${ATL.loadedFile}!`:'Amazônia carregada (modo fallback).');
 }
 
 /* ==================== CONTROLE ANALÓGICO SOLTO + UI ==================== */
@@ -1075,7 +1069,6 @@ function render(){
   ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#09140c';ctx.fillRect(0,0,W,Hh);
   ctx.save();ctx.translate(-cx,-cy);ctx.drawImage(state.bake,0,0);
 
-  // Cachoeiras recortadas do Tileset + brilho animado
   state.waterfalls.forEach(wf=>{
     if(!inView(wf.x,wf.bot,cx,cy,90))return;
     const x=(wf.x-wf.w/2)|0,h=wf.bot-wf.top;
@@ -1094,31 +1087,26 @@ function render(){
     ctx.fillStyle='#ffffff';ctx.fillRect((wf.x-foamW/2)|0,wf.bot-3,foamW|0,4);
   });
 
-  // Ondas e marolas dinâmicas na água
   state.ripples.forEach(rp=>{
     if(!inView(rp.x,rp.y,cx,cy,30))return;
     ctx.save();ctx.globalAlpha=Math.max(0,rp.alpha);ctx.strokeStyle=rp.col;ctx.lineWidth=1;
     ctx.beginPath();ctx.ellipse(rp.x,rp.y,rp.r,rp.r*.32,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   });
 
-  // Pontes de madeira sobre o rio
   state.bridges.forEach(b=>{if(inView(b.x,b.y,cx,cy,140))ctx.drawImage(b.spr,(b.x-b.spr.width/2)|0,(b.y-b.spr.height/2)|0)});
 
-  // Vitórias-régias e plantas aquáticas
   state.riverFlora.forEach(rf=>{
     if(!inView(rf.x,rf.y,cx,cy,44))return;
     const ox=Math.sin(T*2.2+rf.phase)*1.5;
     if(rf.spr)ctx.drawImage(rf.spr,(rf.x-rf.spr.width/2+ox)|0,(rf.y-rf.spr.height/2)|0);
   });
 
-  // Bromélias, flores tropicais e arbustos pequenos
   state.flowers.forEach(fl=>{
     if(!inView(fl.x,fl.y,cx,cy,46)||!fl.spr)return;
     const dw=(fl.spr.width*fl.scale)|0,dh=(fl.spr.height*fl.scale)|0;
     ctx.drawImage(fl.spr,(fl.x-dw/2)|0,(fl.y-dh+4)|0,dw,dh);
   });
 
-  // Ordenação por profundidade Y (troncos, estruturas, pedras no rio, animais e jogador)
   const dr=[];
   state.waterRocks.forEach(wr=>{
     if(!inView(wr.x,wr.y,cx,cy,40))return;
@@ -1155,7 +1143,6 @@ function render(){
   }});
   dr.sort((a,c)=>a.y-c.y).forEach(o=>o.d());
 
-  // Camada superior: copas das árvores e ninhos acima do explorador
   state.trees.forEach(t=>{
     if(!inView(t.x,t.y,cx,cy,120)||!t.layer)return;
     const fullH=(t.layer.h*t.scale)|0;
@@ -1170,7 +1157,6 @@ function render(){
   });
   ctx.restore();
 
-  // Raios de sol suaves filtrados pela copa da floresta
   ctx.save();
   for(let i=0;i<3;i++){
     const rx=((i*240+Math.sin(T*.45+i)*26)%(W+120))-60,al=.035+Math.sin(T*1.1+i*1.7)*.015;
@@ -1185,7 +1171,6 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 
-// Inicia o cenário imediatamente e reconstrói com os recortes do Tileset assim que a imagem terminar de carregar
 buildBiomeScene('amazonia','center');
 loadAmazoniaTileset(ok=>{if(ok)buildBiomeScene('amazonia','center')});
 requestAnimationFrame(loop);
